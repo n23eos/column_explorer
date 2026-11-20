@@ -124,6 +124,9 @@ export const ja: Locale = {
 	setShowStorage: "ディスク使用量を表示", setShowStorageDesc: "「ディスク使用量」の行を表示します。フォルダのサイズ、文字数、ファイル数をサンバーストチャートで示します。",
 	setStorageExclude: "ディスク使用量：除外フォルダ", setStorageExcludeDesc: "カンマ区切りの保管庫パス。スキャン時にスキップされます（例：attachments, archive/old）。",
 	setStorageRings: "ディスク使用量：リング数", setStorageRingsDesc: "チャートが同時に表示するネストの深さ。",
+	mostUsed: "よく使うフォルダ", heatEmpty: "まだ訪問履歴がありません。ノートやフォルダを開くとマップが埋まっていきます。", heatNoSubfolders: "サブフォルダがありません", heatBack: "戻る", heatShowAll: "すべて表示", heatNoVisits: "訪問なし", heatVisitsLess: "1 回未満",
+	heatVisits_one: "{n} 回の訪問", heatVisits_few: "{n} 回の訪問", heatVisits_many: "{n} 回の訪問", heatVisits_other: "{n} 回の訪問",
+	setShowMostUsed: "よく使うフォルダを表示", setShowMostUsedDesc: "「よく使うフォルダ」行を表示します：よく訪れるフォルダのヒートマップです。", setUsageHalfLife: "よく使うフォルダ：減衰期間（日）", setUsageHalfLifeDesc: "この日数が経つと、古い訪問の重みが半分になります。短いほど最近の作業に追従します。", resetUsage: "訪問統計をリセット", resetUsageDesc: "記録されたフォルダ訪問をすべて消去します。", usageReset: "訪問統計をリセットしました",
 	setShowUnread: "未読マーカーを表示", setShowUnreadDesc: "一度も開いていないファイルにバッジを、前回開いてから変更されたファイルにドットを付けます。",
 	unreadNew: "新規", unreadModifiedTooltip: "前回開いてから変更されました",
 };

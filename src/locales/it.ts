@@ -124,6 +124,9 @@ export const it: Locale = {
 	setShowStorage: "Mostra spazio su disco", setShowStorageDesc: "Mostra la riga «Spazio su disco»: un grafico radiale con dimensioni delle cartelle, parole e file.",
 	setStorageExclude: "Spazio su disco: cartelle escluse", setStorageExcludeDesc: "Percorsi del vault separati da virgole, saltati durante la scansione, ad es. «attachments, archive/old».",
 	setStorageRings: "Spazio su disco: numero di anelli", setStorageRingsDesc: "Quanti livelli di annidamento mostra il grafico contemporaneamente.",
+	mostUsed: "Più visitati", heatEmpty: "Ancora nessuna visita. La mappa si riempie man mano che apri note e cartelle.", heatNoSubfolders: "Nessuna sottocartella", heatBack: "Indietro", heatShowAll: "Mostra tutto", heatNoVisits: "Nessuna visita", heatVisitsLess: "Meno di 1 visita",
+	heatVisits_one: "{n} visita", heatVisits_few: "{n} visite", heatVisits_many: "{n} visite", heatVisits_other: "{n} visite",
+	setShowMostUsed: "Mostra più visitati", setShowMostUsedDesc: "Mostra la riga Più visitati: una mappa di calore delle cartelle che visiti più spesso.", setUsageHalfLife: "Più visitati: periodo di attenuazione, giorni", setUsageHalfLifeDesc: "Dopo questi giorni una visita vecchia conta la metà. Valori più brevi seguono meglio il lavoro recente.", resetUsage: "Azzera statistiche visite", resetUsageDesc: "Dimentica tutte le visite alle cartelle conteggiate.", usageReset: "Statistiche visite azzerate",
 	setShowUnread: "Mostra gli indicatori di non letto", setShowUnreadDesc: "Badge sui file mai aperti e punto su quelli modificati dall’ultima volta che li hai aperti.",
 	unreadNew: "Nuovo", unreadModifiedTooltip: "Modificato dall’ultima volta che l’hai aperto",
 };

@@ -19,7 +19,7 @@ import {
 } from "obsidian";
 import { t } from "./i18n";
 import {
-	BOOKMARKS_PATH, CALENDAR_PATH, DAY_PATH_PREFIX, RECENTS_PATH, STORAGE_PATH,
+	BOOKMARKS_PATH, CALENDAR_PATH, DAY_PATH_PREFIX, HEATMAP_PATH, RECENTS_PATH, STORAGE_PATH,
 	NameMatcher,
 	dayKey, desiredPanelWidth, errorMessage, filterByMatcher, lockedColumnVisible, matchesExcludePatterns,
 	mobileSelectionMode, parentSelection, unreadState,
@@ -31,7 +31,7 @@ import {
 } from "./mobile";
 import { displayName, folderNoteOf, visibleChildren } from "./utils";
 import { MIN_COLUMN_WIDTH, setPanelAutoResize } from "./settings";
-import { commitActiveResize, disconnectListObservers, refreshUnreadMarker, renderCalendarColumn, renderColumn, renderColumnList, renderFileListColumn, renderStorageColumn } from "./column";
+import { commitActiveResize, disconnectListObservers, refreshUnreadMarker, renderCalendarColumn, renderColumn, renderColumnList, renderFileListColumn, renderHeatmapColumn, renderStorageColumn } from "./column";
 import { renderPreviewColumn } from "./preview";
 import { SunburstController } from "./storage/sunburst";
 import { showMobileCreateMenu, showSortMenu } from "./menus";
@@ -48,6 +48,8 @@ export const VIEW_TYPE_COLUMNS = "column-explorer-view";
 
 const TYPEAHEAD_RESET_MS = 700;
 const PAGE_JUMP = 10;
+/** Сколько нужно задержаться в папке колонок, чтобы засчитать визит. */
+export const NAV_VISIT_DWELL_MS = 1500;
 /** Пауза перед инлайн-переименованием: рендер должен успеть создать строку. */
 const RENAME_START_DELAY_MS = 100;
 
@@ -99,6 +101,11 @@ export class ColumnExplorerView extends ItemView {
 	private previewOwner: Component | null = null;
 	/** Диаграмма «Использование диска»; создаётся при первом показе колонки. */
 	private sunburst: SunburstController | null = null;
+	/** Папка, в которую «зашла» тепловая карта; "" — корень vault. */
+	heatmapFocus = "";
+	/** Отложенный зачёт остановки навигации в папке для тепловой карты. */
+	private navVisitTimer = 0;
+	private navVisitPath: string | null = null;
 	/**
 	 * Внутренний буфер Copy/Cut/Paste. Не системный clipboard: класть файлы
 	 * в OS-буфер из Obsidian кроссплатформенно нельзя.
@@ -348,6 +355,7 @@ export class ColumnExplorerView extends ItemView {
 		this.applyFilter.cancel();
 		window.clearTimeout(this.typeaheadTimer);
 		window.clearTimeout(this.renameTimer);
+		window.clearTimeout(this.navVisitTimer);
 		commitActiveResize();
 		clearActiveDrag();
 		if (this.columnsEl) disconnectListObservers(this.columnsEl);
@@ -808,6 +816,7 @@ export class ColumnExplorerView extends ItemView {
 		this.stateFilterEl.value = this.stateFilter;
 		this.clearFilterBtn.hidden = !this.hasFilter();
 		const filterApplies = this.specialKind(this.selection[0]) !== "storage"
+			&& this.specialKind(this.selection[0]) !== "heatmap"
 			&& !(this.specialKind(this.selection[0]) === "calendar" && this.selection.length === 1);
 		this.searchInput.disabled = !filterApplies;
 		this.stateFilterEl.disabled = !filterApplies;
@@ -863,6 +872,7 @@ export class ColumnExplorerView extends ItemView {
 			this.selection.pop();
 		}
 		this.recordHistory();
+		this.scheduleNavigationVisit();
 
 		// Фиксация числа колонок: первые N−1 колонок заморожены на месте,
 		// последняя всегда показывает самую глубокую папку цепочки —
@@ -894,6 +904,8 @@ export class ColumnExplorerView extends ItemView {
 			previewOf(this.selection[1]);
 		} else if (special === "storage") {
 			renderStorageColumn(this, this.columnsEl);
+		} else if (special === "heatmap") {
+			renderHeatmapColumn(this, this.columnsEl);
 		} else if (special === "calendar") {
 			const daySentinel = this.selection[1];
 			// На телефоне колонка одна: открытый день заменяет сетку месяца
@@ -1059,6 +1071,7 @@ export class ColumnExplorerView extends ItemView {
 				: path === BOOKMARKS_PATH ? t("bookmarks")
 				: path === CALENDAR_PATH ? t("calendar")
 				: path === STORAGE_PATH ? t("diskUsage")
+				: path === HEATMAP_PATH ? t("mostUsed")
 				: path.startsWith(DAY_PATH_PREFIX) ? path.slice(DAY_PATH_PREFIX.length)
 				: path.split("/").pop() ?? path;
 			addSegment(label, i + 1, i === this.selection.length - 1, f instanceof TFolder ? f : undefined, f?.path ?? path);
@@ -1128,9 +1141,10 @@ export class ColumnExplorerView extends ItemView {
 	}
 
 	/** Тип спецпункта по сентинел-пути с учётом настроек и доступности. */
-	specialKind(path: string | undefined): "recents" | "bookmarks" | "calendar" | "storage" | null {
+	specialKind(path: string | undefined): "recents" | "bookmarks" | "calendar" | "storage" | "heatmap" | null {
 		const s = this.plugin.settings;
 		if (path === RECENTS_PATH && s.showRecents) return "recents";
+		if (path === HEATMAP_PATH && s.showMostUsed) return "heatmap";
 		if (path === BOOKMARKS_PATH && ((s.showBookmarks && this.bookmarksAvailable()) || (s.showFavorites && s.favorites.length > 0))) return "bookmarks";
 		if (path === CALENDAR_PATH && s.showCalendar) return "calendar";
 		if (path === STORAGE_PATH && s.showStorage) return "storage";
@@ -1158,7 +1172,39 @@ export class ColumnExplorerView extends ItemView {
 		this.sunburst = null;
 	}
 
+	/** Перенести фокус тепловой карты в папку ("" — корень). */
+	setHeatmapFocus(path: string) {
+		this.heatmapFocus = path;
+		this.render();
+	}
+
+	/** Перерисовать открытую тепловую карту — засчитан новый визит. */
+	refreshHeatmapColumn() {
+		if (this.specialKind(this.selection[0]) === "heatmap") this.render();
+	}
+
+	/**
+	 * Остановка в папке колонок — тоже визит, но только если человек на ней
+	 * задержался: проходные папки по пути вглубь не засчитываются.
+	 */
+	private scheduleNavigationVisit() {
+		if (!this.plugin.settings.showMostUsed) return;
+		let deepest: string | null = null;
+		for (const path of this.selection) {
+			const f = this.app.vault.getAbstractFileByPath(path);
+			if (f instanceof TFolder) deepest = f.path; else break;
+		}
+		if (deepest === this.navVisitPath) return;
+		window.clearTimeout(this.navVisitTimer);
+		this.navVisitPath = deepest;
+		if (!deepest) return;
+		this.navVisitTimer = window.setTimeout(() => {
+			if (this.navVisitPath === deepest) this.plugin.recordFolderVisit?.(deepest);
+		}, NAV_VISIT_DWELL_MS);
+	}
+
 	selectSpecial(path: string) {
+		if (path === HEATMAP_PATH && this.selection[0] !== HEATMAP_PATH) this.heatmapFocus = "";
 		this.selection = [path];
 		this.clearMulti();
 		this.persistState();
@@ -1666,6 +1712,11 @@ export class ColumnExplorerView extends ItemView {
 			// В диаграмме «Использование диска» Escape — шаг зума наружу
 			if (this.specialKind(this.selection[0]) === "storage" && this.sunburst?.zoomOut()) {
 				e.preventDefault();
+			} else if (this.specialKind(this.selection[0]) === "heatmap" && this.heatmapFocus) {
+				// В тепловой карте Escape — шаг наружу, к родительской папке
+				e.preventDefault();
+				const slash = this.heatmapFocus.lastIndexOf("/");
+				this.setHeatmapFocus(slash > 0 ? this.heatmapFocus.slice(0, slash) : "");
 			} else if (this.hasFilter()) {
 				e.preventDefault();
 				this.clearFilter();
@@ -1732,7 +1783,7 @@ export class ColumnExplorerView extends ItemView {
 				return [...favorites, ...bookmarks].map(toEntry);
 			}
 			// Диаграмма — не список: стрелками внутрь неё ходить некуда
-			if (special === "storage") return [];
+			if (special === "storage" || special === "heatmap") return [];
 			// Календарь: глубина 1 — сетка дней (не список), глубина 2 — файлы дня
 			const day = this.selectedDayKey();
 			return depth === 2 && day ? this.filteredItems(this.filesCreatedOn(day)).map(toEntry) : [];
@@ -1745,6 +1796,7 @@ export class ColumnExplorerView extends ItemView {
 		if (this.specialKind(BOOKMARKS_PATH)) specials.push({ path: BOOKMARKS_PATH, name: t("bookmarks") });
 		if (this.specialKind(CALENDAR_PATH)) specials.push({ path: CALENDAR_PATH, name: t("calendar") });
 		if (this.specialKind(STORAGE_PATH)) specials.push({ path: STORAGE_PATH, name: t("diskUsage") });
+		if (this.specialKind(HEATMAP_PATH)) specials.push({ path: HEATMAP_PATH, name: t("mostUsed") });
 		return this.plugin.settings.specialItemsPosition === "top" ? [...specials, ...entries] : [...entries, ...specials];
 	}
 

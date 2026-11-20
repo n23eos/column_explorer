@@ -1,6 +1,7 @@
 import { Platform, TAbstractFile, TFile, TFolder, getLanguage, setIcon } from "obsidian";
 import { t } from "./i18n";
-import { BOOKMARKS_PATH, CALENDAR_PATH, DAY_PATH_PREFIX, DEFAULT_STORAGE_COLUMN_WIDTH, RECENTS_PATH, STORAGE_PATH, dayKey, matchRanges, monthGrid, unreadState } from "./pure";
+import { BOOKMARKS_PATH, CALENDAR_PATH, DAY_PATH_PREFIX, DEFAULT_HEATMAP_COLUMN_WIDTH, DEFAULT_STORAGE_COLUMN_WIDTH, HEATMAP_PATH, RECENTS_PATH, STORAGE_PATH, dayKey, matchRanges, monthGrid, unreadState } from "./pure";
+import { mountHeatmap } from "./usage/heatmap";
 import { displayName, folderNoteOf, iconFor, isImageFile } from "./utils";
 import { addUpButton, setupLongPress } from "./mobile";
 import { notifyDragManager, setupColumnDnd } from "./dnd";
@@ -334,11 +335,12 @@ function buildSpecialItems(view: ColumnExplorerView): HTMLElement[] {
 	const items: HTMLElement[] = [];
 	if (view.specialKind(RECENTS_PATH)) items.push(buildSpecialItem(view, RECENTS_PATH, "history", t("recents")));
 	if (view.specialKind(BOOKMARKS_PATH)) items.push(buildSpecialItem(view, BOOKMARKS_PATH, "bookmark", t("bookmarks")));
-	if (view.specialKind(CALENDAR_PATH) || view.specialKind(STORAGE_PATH)) {
+	if (view.specialKind(CALENDAR_PATH) || view.specialKind(STORAGE_PATH) || view.specialKind(HEATMAP_PATH)) {
 		items.push(createDiv({ cls: "column-explorer-section-label", text: t("tools") }));
 	}
 	if (view.specialKind(CALENDAR_PATH)) items.push(buildSpecialItem(view, CALENDAR_PATH, "calendar-days", t("calendar")));
 	if (view.specialKind(STORAGE_PATH)) items.push(buildSpecialItem(view, STORAGE_PATH, "pie-chart", t("diskUsage")));
+	if (view.specialKind(HEATMAP_PATH)) items.push(buildSpecialItem(view, HEATMAP_PATH, "flame", t("mostUsed")));
 	if (items.length > 0) items.push(createDiv({ cls: "column-explorer-section-divider" }));
 	return items;
 }
@@ -528,6 +530,23 @@ export function renderStorageColumn(view: ColumnExplorerView, container: HTMLEle
 
 	view.sunburstController().mount(col);
 	addResizeHandle(view, col, STORAGE_PATH);
+	return col;
+}
+
+/** Колонка «Часто посещаемые»: тепловая карта папок. */
+export function renderHeatmapColumn(view: ColumnExplorerView, container: HTMLElement) {
+	const col = container.createDiv({ cls: "column-explorer-column column-explorer-heatmap-column" });
+	col.dataset.depth = "1";
+	col.dataset.folderPath = HEATMAP_PATH;
+	const customWidth = view.plugin.settings.columnWidths[HEATMAP_PATH] ?? DEFAULT_HEATMAP_COLUMN_WIDTH;
+	col.style.setProperty("--ce-col-width", customWidth + "px");
+
+	const header = col.createDiv({ cls: "column-explorer-column-header" });
+	if (Platform.isMobile) addUpButton(view, header);
+	header.createSpan({ cls: "column-explorer-column-title", text: t("mostUsed") });
+
+	mountHeatmap(view, col);
+	addResizeHandle(view, col, HEATMAP_PATH);
 	return col;
 }
 

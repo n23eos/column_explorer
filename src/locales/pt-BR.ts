@@ -124,6 +124,9 @@ export const ptBR: Locale = {
 	setShowStorage: "Mostrar uso do disco", setShowStorageDesc: "Mostra a linha «Uso do disco»: um gráfico radial com tamanhos de pastas, palavras e arquivos.",
 	setStorageExclude: "Uso do disco: pastas excluídas", setStorageExcludeDesc: "Caminhos do cofre separados por vírgulas, ignorados na varredura, por ex. «attachments, archive/old».",
 	setStorageRings: "Uso do disco: número de anéis", setStorageRingsDesc: "Quantos níveis de aninhamento o gráfico mostra de uma vez.",
+	mostUsed: "Mais visitadas", heatEmpty: "Ainda sem visitas. O mapa se preenche conforme você abre notas e pastas.", heatNoSubfolders: "Sem subpastas", heatBack: "Voltar", heatShowAll: "Mostrar tudo", heatNoVisits: "Sem visitas", heatVisitsLess: "Menos de 1 visita",
+	heatVisits_one: "{n} visita", heatVisits_few: "{n} visitas", heatVisits_many: "{n} visitas", heatVisits_other: "{n} visitas",
+	setShowMostUsed: "Mostrar mais visitadas", setShowMostUsedDesc: "Mostra a linha Mais visitadas: um mapa de calor das pastas que você mais visita.", setUsageHalfLife: "Mais visitadas: período de esmaecimento, dias", setUsageHalfLifeDesc: "Após esse número de dias uma visita antiga vale metade. Valores menores acompanham melhor o trabalho recente.", resetUsage: "Redefinir estatísticas de visitas", resetUsageDesc: "Esquecer todas as visitas a pastas contadas.", usageReset: "Estatísticas de visitas redefinidas",
 	setShowUnread: "Mostrar marcadores de não lido", setShowUnreadDesc: "Selo nos arquivos que você nunca abriu e ponto nos editados desde a última vez que os abriu.",
 	unreadNew: "Novo", unreadModifiedTooltip: "Editado desde a última vez que você abriu",
 };

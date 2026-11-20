@@ -11,7 +11,7 @@ const views: ColumnExplorerView[] = [];
 async function mount(paths = ["alpha.md", "beta.md"], settings: Partial<ColumnExplorerSettings> = {}) {
 	const vault = makeVault(paths);
 	const app = makeApp(vault);
-	const plugin = makePlugin(app, { showCalendar: false, showStorage: false, showBookmarks: false, ...settings });
+	const plugin = makePlugin(app, { showCalendar: false, showStorage: false, showMostUsed: false, showBookmarks: false, ...settings });
 	const view = new ColumnExplorerView({ getRoot: () => ({}) } as never, plugin as unknown as ColumnExplorerPlugin);
 	(view as unknown as { app: unknown }).app = app;
 	document.body.append(view.contentEl);

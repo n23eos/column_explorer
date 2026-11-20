@@ -124,6 +124,9 @@ export const zh: Locale = {
 	setShowStorage: "显示磁盘占用", setShowStorageDesc: "显示「磁盘占用」行：以旭日图展示文件夹大小、字数和文件数。",
 	setStorageExclude: "磁盘占用：排除的文件夹", setStorageExcludeDesc: "以逗号分隔的仓库路径，扫描时跳过，例如「attachments, archive/old」。",
 	setStorageRings: "磁盘占用：环数", setStorageRingsDesc: "图表同时显示的嵌套层级数。",
+	mostUsed: "常用文件夹", heatEmpty: "还没有访问记录。打开笔记和文件夹后，地图会逐渐填充。", heatNoSubfolders: "没有子文件夹", heatBack: "返回", heatShowAll: "显示全部", heatNoVisits: "无访问", heatVisitsLess: "少于 1 次访问",
+	heatVisits_one: "{n} 次访问", heatVisits_few: "{n} 次访问", heatVisits_many: "{n} 次访问", heatVisits_other: "{n} 次访问",
+	setShowMostUsed: "显示常用文件夹", setShowMostUsedDesc: "显示“常用文件夹”行：你最常访问的文件夹热力图。", setUsageHalfLife: "常用文件夹：衰减周期（天）", setUsageHalfLifeDesc: "经过这么多天后，旧的访问权重减半。数值越小，越贴近最近的工作。", resetUsage: "重置访问统计", resetUsageDesc: "清除所有已记录的文件夹访问。", usageReset: "访问统计已重置",
 	setShowUnread: "显示未读标记", setShowUnreadDesc: "为从未打开过的文件加标记，为上次打开后被修改的文件加圆点。",
 	unreadNew: "新", unreadModifiedTooltip: "自上次打开后已修改",
 };

@@ -14,7 +14,7 @@ async function mountView(paths: string[], settings: Partial<ColumnExplorerSettin
 	const vault = makeVault(paths);
 	const app = makeApp(vault);
 	const plugin = makePlugin(app, {
-		showRecents: false, showBookmarks: false, showCalendar: false, showStorage: false,
+		showRecents: false, showBookmarks: false, showCalendar: false, showStorage: false, showMostUsed: false,
 		unreadBaseline: 100, ...settings,
 	});
 	const leaf = { getRoot: () => ({}) };

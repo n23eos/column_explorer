@@ -124,6 +124,9 @@ export const de: Locale = {
 	setShowStorage: "Speicherplatz anzeigen", setShowStorageDesc: "Zeigt die Zeile „Speicherplatz“: ein Ringdiagramm mit Ordnergrößen, Wörtern und Dateien.",
 	setStorageExclude: "Speicherplatz: ausgeschlossene Ordner", setStorageExcludeDesc: "Durch Kommas getrennte Vault-Pfade, die beim Scannen übersprungen werden, z. B. „attachments, archive/old“.",
 	setStorageRings: "Speicherplatz: Anzahl der Ringe", setStorageRingsDesc: "Wie viele Verschachtelungsebenen das Diagramm gleichzeitig zeigt.",
+	mostUsed: "Häufig besucht", heatEmpty: "Noch keine Besuche. Die Karte füllt sich, während du Notizen und Ordner öffnest.", heatNoSubfolders: "Keine Unterordner", heatBack: "Zurück", heatShowAll: "Alle anzeigen", heatNoVisits: "Keine Besuche", heatVisitsLess: "Weniger als 1 Besuch",
+	heatVisits_one: "{n} Besuch", heatVisits_few: "{n} Besuche", heatVisits_many: "{n} Besuche", heatVisits_other: "{n} Besuche",
+	setShowMostUsed: "Häufig besucht anzeigen", setShowMostUsedDesc: "Zeigt die Zeile „Häufig besucht“: eine Heatmap der Ordner, die du am häufigsten besuchst.", setUsageHalfLife: "Häufig besucht: Abklingzeit in Tagen", setUsageHalfLifeDesc: "Nach so vielen Tagen zählt ein alter Besuch nur noch halb. Kürzere Werte folgen deiner aktuellen Arbeit genauer.", resetUsage: "Besuchsstatistik zurücksetzen", resetUsageDesc: "Alle gezählten Ordnerbesuche vergessen.", usageReset: "Besuchsstatistik zurückgesetzt",
 	setShowUnread: "Ungelesen-Markierungen anzeigen", setShowUnreadDesc: "Abzeichen an nie geöffneten Dateien und ein Punkt an seit dem letzten Öffnen geänderten.",
 	unreadNew: "Neu", unreadModifiedTooltip: "Seit dem letzten Öffnen geändert",
 };

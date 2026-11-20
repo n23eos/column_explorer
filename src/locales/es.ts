@@ -124,6 +124,9 @@ export const es: Locale = {
 	setShowStorage: "Mostrar uso del disco", setShowStorageDesc: "Muestra la fila de uso del disco: un gráfico radial con el tamaño de las carpetas, las palabras y los archivos.",
 	setStorageExclude: "Uso del disco: carpetas excluidas", setStorageExcludeDesc: "Rutas de la bóveda separadas por comas que se omiten al escanear, p. ej. «attachments, archive/old».",
 	setStorageRings: "Uso del disco: número de anillos", setStorageRingsDesc: "Cuántos niveles de anidamiento muestra el gráfico a la vez.",
+	mostUsed: "Más visitadas", heatEmpty: "Aún no hay visitas. El mapa se llena a medida que abres notas y carpetas.", heatNoSubfolders: "No hay subcarpetas", heatBack: "Atrás", heatShowAll: "Mostrar todo", heatNoVisits: "Sin visitas", heatVisitsLess: "Menos de 1 visita",
+	heatVisits_one: "{n} visita", heatVisits_few: "{n} visitas", heatVisits_many: "{n} visitas", heatVisits_other: "{n} visitas",
+	setShowMostUsed: "Mostrar más visitadas", setShowMostUsedDesc: "Muestra la fila Más visitadas: un mapa de calor de las carpetas que más visitas.", setUsageHalfLife: "Más visitadas: periodo de desvanecimiento, días", setUsageHalfLifeDesc: "Tras este número de días una visita antigua cuenta la mitad. Valores más cortos siguen mejor tu trabajo reciente.", resetUsage: "Restablecer estadísticas de visitas", resetUsageDesc: "Olvida todas las visitas a carpetas contadas.", usageReset: "Estadísticas de visitas restablecidas",
 	setShowUnread: "Mostrar marcadores de no leído", setShowUnreadDesc: "Insignia en los archivos que nunca has abierto y punto en los editados desde la última vez que los abriste.",
 	unreadNew: "Nuevo", unreadModifiedTooltip: "Editado desde la última vez que lo abriste",
 };

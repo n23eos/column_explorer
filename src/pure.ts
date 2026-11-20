@@ -2,6 +2,8 @@
  * Pure helpers with no Obsidian dependency — unit-testable in isolation.
  */
 
+import { cleanUsageStats, type UsageStats } from "./usage/model";
+
 // Один коллатор на модуль: localeCompare с опциями создаёт его на каждое сравнение
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
@@ -243,6 +245,8 @@ export function availablePath(folderPath: string, fileName: string, taken: Reado
 export const RECENTS_PATH = "::recents::";
 export const BOOKMARKS_PATH = "::bookmarks::";
 export const STORAGE_PATH = "::storage::";
+/** Тепловая карта «Часто посещаемые». */
+export const HEATMAP_PATH = "::most-used::";
 export const CALENDAR_PATH = "::calendar::";
 /** Префикс сентинела дня календаря: "::day::2026-07-19". */
 export const DAY_PATH_PREFIX = "::day::";
@@ -493,6 +497,11 @@ export const FOLDER_COLOR_KEYS = ["red", "orange", "yellow", "green", "cyan", "b
 export const MIN_STORAGE_RINGS = 3;
 export const MAX_STORAGE_RINGS = 8;
 export const DEFAULT_STORAGE_RINGS = 5;
+/** Период полураспада визита для тепловой карты, дни. */
+export const MIN_USAGE_HALF_LIFE = 3;
+export const MAX_USAGE_HALF_LIFE = 60;
+export const DEFAULT_USAGE_HALF_LIFE = 14;
+export const DEFAULT_HEATMAP_COLUMN_WIDTH = 380;
 
 /** Где команда/ribbon открывают вью: левая панель или вкладка в основной области. */
 export const OPEN_LOCATIONS = ["sidebar", "tab"] as const;
@@ -600,6 +609,8 @@ export interface NormalizedSettings {
 	specialItemsPosition: (typeof SPECIAL_POSITIONS)[number];
 	openLocation: (typeof OPEN_LOCATIONS)[number];
 	storageRingCount: number;
+	usageHalfLifeDays: number;
+	usageStats: UsageStats;
 	seenAt: Record<string, number>;
 	unreadBaseline: number;
 	folderColors: Record<string, (typeof FOLDER_COLOR_KEYS)[number]>;
@@ -639,6 +650,8 @@ export function normalizeSettings(raw: Record<string, unknown>): NormalizedSetti
 		specialItemsPosition: oneOf(raw.specialItemsPosition, SPECIAL_POSITIONS, "top"),
 		openLocation: oneOf(raw.openLocation, OPEN_LOCATIONS, "sidebar"),
 		storageRingCount: clampInt(raw.storageRingCount, MIN_STORAGE_RINGS, MAX_STORAGE_RINGS, DEFAULT_STORAGE_RINGS),
+		usageHalfLifeDays: clampInt(raw.usageHalfLifeDays, MIN_USAGE_HALF_LIFE, MAX_USAGE_HALF_LIFE, DEFAULT_USAGE_HALF_LIFE),
+		usageStats: cleanUsageStats(raw.usageStats),
 		seenAt: cleanSeenAt(raw.seenAt),
 		// 0 — «фича ещё не включалась»; момент включения проставит main.ts
 		unreadBaseline: clampInt(raw.unreadBaseline, 0, Number.MAX_SAFE_INTEGER, 0),

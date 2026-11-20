@@ -124,6 +124,9 @@ export const ko: Locale = {
 	setShowStorage: "디스크 사용량 표시", setShowStorageDesc: "«디스크 사용량» 행을 표시합니다. 폴더 크기, 단어 수, 파일 수를 선버스트 차트로 보여줍니다.",
 	setStorageExclude: "디스크 사용량: 제외된 폴더", setStorageExcludeDesc: "쉼표로 구분된 보관함 경로. 검사 시 건너뜁니다. 예: «attachments, archive/old».",
 	setStorageRings: "디스크 사용량: 링 개수", setStorageRingsDesc: "차트가 한 번에 표시하는 중첩 수준의 수.",
+	mostUsed: "자주 방문한 폴더", heatEmpty: "아직 방문 기록이 없습니다. 노트와 폴더를 열면 지도가 채워집니다.", heatNoSubfolders: "하위 폴더가 없습니다", heatBack: "뒤로", heatShowAll: "모두 보기", heatNoVisits: "방문 없음", heatVisitsLess: "1회 미만",
+	heatVisits_one: "{n}회 방문", heatVisits_few: "{n}회 방문", heatVisits_many: "{n}회 방문", heatVisits_other: "{n}회 방문",
+	setShowMostUsed: "자주 방문한 폴더 표시", setShowMostUsedDesc: "'자주 방문한 폴더' 행을 표시합니다: 가장 자주 방문하는 폴더의 히트맵입니다.", setUsageHalfLife: "자주 방문한 폴더: 감쇠 기간(일)", setUsageHalfLifeDesc: "이 일수가 지나면 오래된 방문의 가중치가 절반이 됩니다. 값이 작을수록 최근 작업을 더 잘 반영합니다.", resetUsage: "방문 통계 초기화", resetUsageDesc: "기록된 모든 폴더 방문을 지웁니다.", usageReset: "방문 통계를 초기화했습니다",
 	setShowUnread: "읽지 않음 표시 보기", setShowUnreadDesc: "한 번도 열지 않은 파일에 배지를, 마지막으로 연 이후 변경된 파일에 점을 표시합니다.",
 	unreadNew: "신규", unreadModifiedTooltip: "마지막으로 연 이후 변경됨",
 };

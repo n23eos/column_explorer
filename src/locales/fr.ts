@@ -124,6 +124,9 @@ export const fr: Locale = {
 	setShowStorage: "Afficher l'espace disque", setShowStorageDesc: "Affiche la ligne « Espace disque » : un graphique radial de la taille des dossiers, des mots et des fichiers.",
 	setStorageExclude: "Espace disque : dossiers exclus", setStorageExcludeDesc: "Chemins du coffre séparés par des virgules, ignorés lors de l'analyse, par ex. « attachments, archive/old ».",
 	setStorageRings: "Espace disque : nombre d'anneaux", setStorageRingsDesc: "Combien de niveaux d'imbrication le graphique affiche à la fois.",
+	mostUsed: "Les plus visités", heatEmpty: "Aucune visite pour l'instant. La carte se remplit à mesure que vous ouvrez notes et dossiers.", heatNoSubfolders: "Aucun sous-dossier", heatBack: "Retour", heatShowAll: "Tout afficher", heatNoVisits: "Aucune visite", heatVisitsLess: "Moins d'une visite",
+	heatVisits_one: "{n} visite", heatVisits_few: "{n} visites", heatVisits_many: "{n} visites", heatVisits_other: "{n} visites",
+	setShowMostUsed: "Afficher les plus visités", setShowMostUsedDesc: "Affiche la ligne Les plus visités : une carte de chaleur des dossiers que vous visitez le plus.", setUsageHalfLife: "Les plus visités : période d'atténuation, jours", setUsageHalfLifeDesc: "Après ce nombre de jours, une ancienne visite compte moitié moins. Des valeurs plus courtes suivent mieux votre travail récent.", resetUsage: "Réinitialiser les statistiques de visites", resetUsageDesc: "Oublier toutes les visites de dossiers comptées.", usageReset: "Statistiques de visites réinitialisées",
 	setShowUnread: "Afficher les marqueurs de non-lu", setShowUnreadDesc: "Badge sur les fichiers jamais ouverts et point sur ceux modifiés depuis votre dernière ouverture.",
 	unreadNew: "Nouveau", unreadModifiedTooltip: "Modifié depuis votre dernière ouverture",
 };

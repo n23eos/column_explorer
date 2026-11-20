@@ -126,6 +126,9 @@ export const en = {
 	setShowStorage: "Show disk usage", setShowStorageDesc: "Show the disk usage row: a sunburst chart of folder sizes, word counts and file counts.",
 	setStorageExclude: "Disk usage: excluded folders", setStorageExcludeDesc: "Comma-separated vault paths skipped while scanning, e.g. “attachments, archive/old”.",
 	setStorageRings: "Disk usage: ring count", setStorageRingsDesc: "How many nesting levels the chart shows at once.",
+	mostUsed: "Most used", heatEmpty: "No visits yet. The map fills in as you open notes and folders.", heatNoSubfolders: "No subfolders here", heatBack: "Back", heatShowAll: "Show all", heatNoVisits: "No visits", heatVisitsLess: "Less than 1 visit",
+	heatVisits_one: "{n} visit", heatVisits_few: "{n} visits", heatVisits_many: "{n} visits", heatVisits_other: "{n} visits",
+	setShowMostUsed: "Show most used", setShowMostUsedDesc: "Show the Most used row: a heat map of the folders you visit most often.", setUsageHalfLife: "Most used: fade period, days", setUsageHalfLifeDesc: "After this many days an old visit counts half as much. Shorter values follow your recent work more closely.", resetUsage: "Reset visit statistics", resetUsageDesc: "Forget all counted folder visits.", usageReset: "Visit statistics reset",
 	setShowUnread: "Show unread markers", setShowUnreadDesc: "Badge files you have never opened, and dot files edited since you last opened them.",
 	unreadNew: "New", unreadModifiedTooltip: "Edited since you last opened it",
 };
