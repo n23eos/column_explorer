@@ -63,6 +63,21 @@ function folderForItem(app: App, item: HTMLElement | null): TFolder | null {
 	return f instanceof TFolder ? f : null;
 }
 
+/** Use the same selection when dragging from a folder or a virtual file list. */
+export function setupDragSource(view: ColumnExplorerView, listEl: HTMLElement, depth: number) {
+	listEl.addEventListener("dragstart", (e: DragEvent) => {
+		const item = itemUnderEvent(e);
+		if (!item?.dataset.path) return;
+		const f = view.app.vault.getAbstractFileByPath(item.dataset.path);
+		if (!f) return;
+		const paths = view.dragPayload(f, depth);
+		activeDragPaths = paths;
+		if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+		if (paths.length === 1) notifyDragManager(view.app, e, f);
+		e.dataTransfer?.setData("text/plain", JSON.stringify(paths));
+	});
+}
+
 /**
  * Delegated drag & drop for one column: a single set of listeners on the
  * list element instead of per-item handlers. Dropping onto a folder row
@@ -83,18 +98,7 @@ export function setupColumnDnd(view: ColumnExplorerView, listEl: HTMLElement, co
 		highlighted?.addClass("is-drop-target");
 	};
 
-	listEl.addEventListener("dragstart", (e: DragEvent) => {
-		const item = itemUnderEvent(e);
-		if (!item?.dataset.path) return;
-		const f = app.vault.getAbstractFileByPath(item.dataset.path);
-		if (!f) return;
-		const paths = view.dragPayload(f, depth);
-		activeDragPaths = paths;
-		if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
-		if (paths.length === 1) notifyDragManager(app, e, f);
-		// Свой payload — после dragManager: он мог перезаписать text/plain
-		e.dataTransfer?.setData("text/plain", JSON.stringify(paths));
-	});
+	setupDragSource(view, listEl, depth);
 
 	listEl.addEventListener("dragend", () => {
 		activeDragPaths = null;

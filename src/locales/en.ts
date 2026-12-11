@@ -11,15 +11,12 @@ export const en = {
 	quickLookNext: "Next file",
 	quickLookPosition: "{current} of {total}",
 	quickLookUnavailable: "File is no longer available",
-
-	filterScope: "Open columns · File names",
-	filterMatches: "Matching files: {n} · Open columns",
-	filterState: "File status",
 	filterAll: "All",
 	filterNew: "New",
 	filterModified: "Modified",
 	filterUnread: "New and modified",
-	searchVault: "Search vault",
+	searchOptions: "Search options",
+	searchVault: "Search entire vault",
 	searchVaultPlaceholder: "Search file names and paths…",
 	goToFolder: "Go to folder",
 	folderSearchPlaceholder: "Search folder names and paths…",
@@ -34,7 +31,7 @@ export const en = {
 	lockColumnWidths: "Lock column widths",
 	lockColumnWidthsDesc: "Prevent automatic panel resizing when switching files. You can still resize columns manually. Turn off to allow the Auto-resize panel setting.",
 	newNote: "New note", newFolder: "New folder", reveal: "Reveal active file",
-	collapse: "Collapse to root", search: "Filter files…", filterColumns: "Filter open columns…", clearFilter: "Clear filter", sort: "Sort order",
+	collapse: "Collapse to root", search: "Filter files…", filterColumns: "Find a file", clearFilter: "Clear filter", sort: "Sort order",
 	empty: "Empty", noResults: "No matches", open: "Open",
 	openNewTab: "Open in new tab", openRight: "Open to the right",
 	duplicate: "Duplicate", rename: "Rename", delete: "Delete",
@@ -129,8 +126,8 @@ export const en = {
 	mostUsed: "Most used", heatEmpty: "No visits yet. The map fills in as you open notes and folders.", heatNoSubfolders: "No subfolders here", heatBack: "Back", heatShowAll: "Show all", heatNoVisits: "No visits", heatVisitsLess: "Less than 1 visit",
 	heatVisits_one: "{n} visit", heatVisits_few: "{n} visits", heatVisits_many: "{n} visits", heatVisits_other: "{n} visits",
 	setShowMostUsed: "Show most used", setShowMostUsedDesc: "Show the Most used row: a heat map of the folders you visit most often.", setUsageHalfLife: "Most used: fade period, days", setUsageHalfLifeDesc: "After this many days an old visit counts half as much. Shorter values follow your recent work more closely.", resetUsage: "Reset visit statistics", resetUsageDesc: "Forget all counted folder visits.", usageReset: "Visit statistics reset",
-	setShowUnread: "Show unread markers", setShowUnreadDesc: "Badge files you have never opened, and dot files edited since you last opened them.",
-	unreadNew: "New", unreadModifiedTooltip: "Edited since you last opened it",
+	setShowUnread: "Show unread markers", setShowUnreadDesc: "Mark new files with a green dot, edited files with a dot, and folders with an unread count.",
+	unreadNew: "Never opened", unreadModifiedTooltip: "Edited since you last opened it", unreadInFolder: "Show unread notes in {folder}", unreadFolderCount: "Unread notes: {count}",
 };
 
 export type TranslationKey = keyof typeof en;

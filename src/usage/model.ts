@@ -92,13 +92,22 @@ export function aggregateScores(
 ): Map<string, number> {
 	const result = new Map<string, number>();
 	for (const [path, entry] of Object.entries(stats)) {
-		if (isExcluded(path)) continue;
+		const ancestors: string[] = [];
+		let cursor: string | null = path;
+		let excluded = false;
+		while (cursor) {
+			if (isExcluded(cursor)) {
+				excluded = true;
+				break;
+			}
+			ancestors.push(cursor);
+			cursor = folderOfFile(cursor);
+		}
+		if (excluded) continue;
 		const score = decayedScore(entry, now, halfLifeDays);
 		if (!(score > 0)) continue;
-		let cursor: string | null = path;
-		while (cursor) {
-			result.set(cursor, (result.get(cursor) ?? 0) + score);
-			cursor = folderOfFile(cursor);
+		for (const ancestor of ancestors) {
+			result.set(ancestor, (result.get(ancestor) ?? 0) + score);
 		}
 	}
 	return result;

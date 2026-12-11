@@ -1,13 +1,18 @@
-import { FuzzySuggestModal, Keymap, TFile, TFolder } from "obsidian";
+import { FuzzySuggestModal, Keymap, TAbstractFile, TFile, TFolder } from "obsidian";
 import { t } from "./i18n";
 import { matchesExcludePatterns, parseExcludePatterns } from "./pure";
 import type { ColumnExplorerView } from "./view";
 
 /** Searches names and paths only when explicitly opened, respecting exclusions. */
 export class VaultFileSearchModal extends FuzzySuggestModal<TFile> {
-	constructor(private view: ColumnExplorerView, private query: string) {
+	constructor(
+		private view: ColumnExplorerView,
+		private query: string,
+		private files?: readonly TFile[],
+		placeholder = t("searchVaultPlaceholder"),
+	) {
 		super(view.app);
-		this.setPlaceholder(t("searchVaultPlaceholder"));
+		this.setPlaceholder(placeholder);
 		this.emptyStateText = t("noResults");
 	}
 
@@ -18,8 +23,23 @@ export class VaultFileSearchModal extends FuzzySuggestModal<TFile> {
 	}
 
 	getItems(): TFile[] {
+		if (this.files) return [...this.files];
 		const patterns = parseExcludePatterns(this.view.plugin.settings.excludePatterns);
-		return this.app.vault.getFiles().filter(file => !matchesExcludePatterns(file.path, patterns));
+		const files: TFile[] = [];
+		const seenFolders = new Set<string>();
+		const stack: TAbstractFile[] = [...this.app.vault.getRoot().children].reverse();
+		while (stack.length > 0) {
+			const item = stack.pop();
+			if (!item || matchesExcludePatterns(item.path, patterns)) continue;
+			if (item instanceof TFile) {
+				files.push(item);
+				continue;
+			}
+			if (!(item instanceof TFolder) || seenFolders.has(item.path)) continue;
+			seenFolders.add(item.path);
+			for (let i = item.children.length - 1; i >= 0; i--) stack.push(item.children[i]);
+		}
+		return files;
 	}
 
 	getItemText(file: TFile): string { return file.path; }

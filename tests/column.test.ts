@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { TFile, TFolder } from "obsidian";
 import { disconnectListObservers, refreshUnreadMarker, renderColumn, renderColumnList } from "../src/column";
 import { CALENDAR_PATH, RECENTS_PATH } from "../src/pure";
@@ -6,6 +6,7 @@ import { t } from "../src/i18n";
 import { makeVault } from "./setup/vault";
 import { makeView } from "./setup/view";
 import { observerRegistry, resetObservers, triggerIntersection } from "./setup/obsidian-dom";
+import { VaultFileSearchModal } from "../src/search";
 
 /** Корневой контейнер, куда рендерятся колонки — новый на каждый тест. */
 function container(): HTMLElement {
@@ -247,17 +248,18 @@ describe("unread markers", () => {
 		return list.querySelector(".column-explorer-item") as HTMLElement;
 	}
 
-	test("файл, созданный после baseline и не открытый, получает бейдж New", () => {
+	test("файл, созданный после baseline и не открытый, получает доступную точку", () => {
 		const item = setup({ ctime: 5000, mtime: 5000 });
+		const dot = item.querySelector(".column-explorer-item-dot");
 
 		expect(item.hasClass("has-unread-new")).toBe(true);
-		expect(item.querySelector(".column-explorer-item-badge")?.textContent).toBe(t("unreadNew"));
+		expect(dot?.textContent).toBe("");
+		expect(dot?.getAttribute("aria-label")).toBe(t("unreadNew"));
 	});
 
 	test("файл старше baseline маркера не получает", () => {
 		const item = setup({ ctime: 500, mtime: 500 });
 
-		expect(item.querySelector(".column-explorer-item-badge")).toBeNull();
 		expect(item.querySelector(".column-explorer-item-dot")).toBeNull();
 	});
 
@@ -265,8 +267,8 @@ describe("unread markers", () => {
 		const item = setup({ ctime: 500, mtime: 90_000 }, { seenAt: { "notes/a.md": 2000 } });
 
 		expect(item.hasClass("has-unread-mod")).toBe(true);
-		expect(item.querySelector(".column-explorer-item-dot")).not.toBeNull();
-		expect(item.querySelector(".column-explorer-item-badge")).toBeNull();
+		expect(item.querySelector(".column-explorer-item-dot")?.getAttribute("aria-label"))
+			.toBe(t("unreadModifiedTooltip"));
 	});
 
 	test("прочитанный и с тех пор нетронутый файл чист", () => {
@@ -279,21 +281,91 @@ describe("unread markers", () => {
 	test("выключенная настройка убирает маркеры совсем", () => {
 		const item = setup({ ctime: 5000, mtime: 5000 }, { showUnreadMarkers: false });
 
-		expect(item.querySelector(".column-explorer-item-badge")).toBeNull();
+		expect(item.querySelector(".column-explorer-item-dot")).toBeNull();
 		expect(item.hasClass("has-unread-new")).toBe(false);
 	});
 
-	test("папки маркеров не получают", () => {
-		const vault = makeVault(["notes/sub/x.md"]);
-		const folder = vault.getAbstractFileByPath("notes/sub") as TFolder;
-		// Папка «создана» позже baseline — файл на её месте был бы New
-		(folder as unknown as { stat?: unknown }).stat = { ctime: 5000, mtime: 5000, size: 0 };
+	test("счётчик папки включает новые и изменённые файлы всего видимого поддерева", () => {
+		const vault = makeVault([
+			"notes/new.md", "notes/sub/modified.md", "notes/sub/seen.md",
+			"notes/sub/ignored.tmp", "notes/sub/unread.pdf",
+		]);
+		const newFile = vault.getAbstractFileByPath("notes/new.md") as TFile;
+		const modified = vault.getAbstractFileByPath("notes/sub/modified.md") as TFile;
+		const seen = vault.getAbstractFileByPath("notes/sub/seen.md") as TFile;
+		const ignored = vault.getAbstractFileByPath("notes/sub/ignored.tmp") as TFile;
+		const pdf = vault.getAbstractFileByPath("notes/sub/unread.pdf") as TFile;
+		newFile.stat = { ...newFile.stat, ctime: 5000, mtime: 5000 };
+		modified.stat = { ...modified.stat, ctime: 500, mtime: 9000 };
+		seen.stat = { ...seen.stat, ctime: 500, mtime: 1500 };
+		ignored.stat = { ...ignored.stat, ctime: 5000, mtime: 5000 };
+		pdf.stat = { ...pdf.stat, ctime: 5000, mtime: 5000 };
 		const list = container();
 
-		renderColumnList(makeView(vault, { settings: { unreadBaseline: 1000 } }), list, folderOf(vault, "notes"), 0);
+		const view = makeView(vault, { settings: {
+			unreadBaseline: 1000,
+			seenAt: { "notes/sub/modified.md": 2000, "notes/sub/seen.md": 2000 },
+			excludePatterns: "*.tmp",
+		} });
+		renderColumnList(view, list, vault.getRoot(), 0);
 
-		expect(list.querySelector(".column-explorer-item-badge")).toBeNull();
-		expect(list.querySelector(".column-explorer-item-dot")).toBeNull();
+		const count = list.querySelector(".column-explorer-unread-count");
+		expect(count?.textContent).toBe("2");
+		expect(view.unreadFolders.files(folderOf(vault, "notes"), view.plugin.settings).map(file => file.path))
+			.toEqual(["notes/new.md", "notes/sub/modified.md"]);
+	});
+
+	test("нажатие на доступный счётчик открывает точный список и не переходит в папку", () => {
+		const vault = makeVault(["notes/new.md", "notes/sub/new.md"]);
+		for (const path of ["notes/new.md", "notes/sub/new.md"]) {
+			const file = vault.getAbstractFileByPath(path) as TFile;
+			file.stat = { ...file.stat, ctime: 5000, mtime: 5000 };
+		}
+		const view = makeView(vault, { settings: { unreadBaseline: 1000 } });
+		const selectItem = vi.fn();
+		Object.assign(view, { selectItem, autoResizePanel: () => { /* no-op */ } });
+		const open = vi.spyOn(VaultFileSearchModal.prototype, "open")
+			.mockImplementation(() => { /* do not mount Obsidian's modal in this DOM test */ });
+		const host = container();
+		renderColumn(view, host, vault.getRoot(), 0);
+
+		const count = host.querySelector<HTMLButtonElement>('[data-path="notes"] .column-explorer-unread-count');
+		expect(count?.tagName).toBe("BUTTON");
+		expect(count?.getAttribute("aria-label")).toBe(
+			`${t("unreadFolderCount", { count: 2 })}. ${t("unreadInFolder", { folder: "notes" })}`,
+		);
+		count?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+
+		expect(open).toHaveBeenCalledOnce();
+		const opened = open.mock.instances[0] as VaultFileSearchModal;
+		expect(opened.getItems().map(file => file.path)).toEqual(["notes/new.md", "notes/sub/new.md"]);
+		expect(selectItem).not.toHaveBeenCalled();
+	});
+
+	test("папка без непрочитанных файлов не показывает счётчик", () => {
+		const vault = makeVault(["notes/seen.md"]);
+		const seen = vault.getAbstractFileByPath("notes/seen.md") as TFile;
+		seen.stat = { ...seen.stat, ctime: 500, mtime: 1500 };
+		const list = container();
+
+		renderColumnList(makeView(vault, { settings: {
+			unreadBaseline: 1000, seenAt: { "notes/seen.md": 2000 },
+		} }), list, vault.getRoot(), 0);
+
+		expect(list.querySelector(".column-explorer-unread-count")).toBeNull();
+	});
+
+	test("выключенная настройка скрывает счётчик папки", () => {
+		const vault = makeVault(["notes/new.md"]);
+		const fresh = vault.getAbstractFileByPath("notes/new.md") as TFile;
+		fresh.stat = { ...fresh.stat, ctime: 5000, mtime: 5000 };
+		const list = container();
+
+		renderColumnList(makeView(vault, { settings: {
+			unreadBaseline: 1000, showUnreadMarkers: false,
+		} }), list, vault.getRoot(), 0);
+
+		expect(list.querySelector(".column-explorer-unread-count")).toBeNull();
 	});
 });
 
@@ -326,12 +398,12 @@ describe("refreshUnreadMarker", () => {
 		const list = container();
 		renderColumnList(view, list, folderOf(vault, "notes"), 0);
 		const item = list.querySelector(".column-explorer-item") as HTMLElement;
-		expect(item.querySelector(".column-explorer-item-badge")).not.toBeNull();
+		expect(item.querySelector(".column-explorer-item-dot")).not.toBeNull();
 
 		view.plugin.settings.seenAt = { "notes/a.md": 9000 };
 		refreshUnreadMarker(view, list, "notes/a.md");
 
-		expect(item.querySelectorAll(".column-explorer-item-badge")).toHaveLength(0);
+		expect(item.querySelectorAll(".column-explorer-item-dot")).toHaveLength(0);
 		expect(item.hasClass("has-unread-new")).toBe(false);
 	});
 
@@ -356,9 +428,9 @@ test("маркер стоит слева от названия и после т�
 	const item = list.querySelector(".column-explorer-item") as HTMLElement;
 	const positionOf = (sel: string) =>
 		Array.from(item.children).findIndex((el) => el.matches(sel));
-	expect(positionOf(".column-explorer-item-badge")).toBeLessThan(positionOf(".column-explorer-item-title"));
+	expect(positionOf(".column-explorer-item-dot")).toBeLessThan(positionOf(".column-explorer-item-title"));
 
 	refreshUnreadMarker(view, list, "notes/a.md");
 
-	expect(positionOf(".column-explorer-item-badge")).toBeLessThan(positionOf(".column-explorer-item-title"));
+	expect(positionOf(".column-explorer-item-dot")).toBeLessThan(positionOf(".column-explorer-item-title"));
 });

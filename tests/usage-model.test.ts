@@ -100,6 +100,18 @@ describe("aggregateScores", () => {
 		const scores = aggregateScores({ "a/b": { s: 2, t: NOW } }, NOW, 14, (p) => p === "a/b");
 		expect(scores.size).toBe(0);
 	});
+
+	test("excluded descendants do not warm visible ancestors", () => {
+		const scores = aggregateScores({
+			"a/visible": { s: 2, t: NOW },
+			"a/hidden/deep": { s: 100, t: NOW },
+		}, NOW, 14, (p) => p === "a/hidden");
+
+		expect(scores.get("a")).toBe(2);
+		expect(scores.get("a/visible")).toBe(2);
+		expect(scores.has("a/hidden")).toBe(false);
+		expect(scores.has("a/hidden/deep")).toBe(false);
+	});
 });
 
 describe("heatLevel", () => {
