@@ -19,7 +19,7 @@ import {
 } from "obsidian";
 import { t } from "./i18n";
 import {
-	BOOKMARKS_PATH, CALENDAR_PATH, DAY_PATH_PREFIX, RECENTS_PATH, STORAGE_PATH,
+	BOOKMARKS_PATH, CALENDAR_PATH, DAY_PATH_PREFIX, HEATMAP_PATH, RECENTS_PATH, STORAGE_PATH,
 	NameMatcher,
 	dayKey, desiredPanelWidth, errorMessage, filterByMatcher, lockedColumnVisible, matchesExcludePatterns,
 	mobileSelectionMode, parentSelection, unreadState,
@@ -29,9 +29,9 @@ import {
 	applyMobileScale as applyMobileScaleVars,
 	buildActionBar, buildMobileToolbar, setupEdgeSwipe, setupViewportTracking,
 } from "./mobile";
-import { displayName, folderNoteOf, visibleChildren } from "./utils";
+import { displayName, folderNoteOf, UnreadFolderCounts, visibleChildren } from "./utils";
 import { MIN_COLUMN_WIDTH, setPanelAutoResize } from "./settings";
-import { commitActiveResize, disconnectListObservers, refreshUnreadMarker, renderCalendarColumn, renderColumn, renderColumnList, renderFileListColumn, renderStorageColumn } from "./column";
+import { commitActiveResize, disconnectListObservers, refreshUnreadMarker, renderCalendarColumn, renderColumn, renderColumnList, renderFileListColumn, renderHeatmapColumn, renderStorageColumn } from "./column";
 import { renderPreviewColumn } from "./preview";
 import { SunburstController } from "./storage/sunburst";
 import { showMobileCreateMenu, showSortMenu } from "./menus";
@@ -48,6 +48,8 @@ export const VIEW_TYPE_COLUMNS = "column-explorer-view";
 
 const TYPEAHEAD_RESET_MS = 700;
 const PAGE_JUMP = 10;
+/** Сколько нужно задержаться в папке колонок, чтобы засчитать визит. */
+export const NAV_VISIT_DWELL_MS = 1500;
 /** Пауза перед инлайн-переименованием: рендер должен успеть создать строку. */
 const RENAME_START_DELAY_MS = 100;
 
@@ -73,9 +75,8 @@ export class ColumnExplorerView extends ItemView {
 	private searchInput!: HTMLInputElement;
 	private renamingPath: string | null = null;
 	private clearFilterBtn!: HTMLButtonElement;
+	private searchOptionsBtn!: HTMLButtonElement;
 	private filterInfoEl!: HTMLElement;
-	private filterStatusEl!: HTMLElement;
-	private stateFilterEl!: HTMLSelectElement;
 	private stateFilter: FileStateFilter = "all";
 	private desktopSelectionBar?: HTMLElement;
 	private desktopSelectionCount?: HTMLElement;
@@ -99,6 +100,11 @@ export class ColumnExplorerView extends ItemView {
 	private previewOwner: Component | null = null;
 	/** Диаграмма «Использование диска»; создаётся при первом показе колонки. */
 	private sunburst: SunburstController | null = null;
+	/** Папка, в которую «зашла» тепловая карта; "" — корень vault. */
+	heatmapFocus = "";
+	/** Отложенный зачёт остановки навигации в папке для тепловой карты. */
+	private navVisitTimer = 0;
+	private navVisitPath: string | null = null;
 	/**
 	 * Внутренний буфер Copy/Cut/Paste. Не системный clipboard: класть файлы
 	 * в OS-буфер из Obsidian кроссплатформенно нельзя.
@@ -114,6 +120,8 @@ export class ColumnExplorerView extends ItemView {
 
 	/** Targeted refresh: folders whose columns need re-rendering. */
 	private dirtyFolders: Set<string> = new Set();
+	readonly unreadFolders = new UnreadFolderCounts();
+	private dirtyUnreadFolders = new Set<string>();
 	private fullRenderPending = false;
 	private flushRefresh = debounce(() => this.doRefresh(), 60, true);
 	/** Дебаунс поиска: полный render на каждую букву лагает на больших vault */
@@ -215,57 +223,45 @@ export class ColumnExplorerView extends ItemView {
 		setIcon(this.clearFilterBtn, "x");
 		this.clearFilterBtn.hidden = true;
 		this.registerDomEvent(this.clearFilterBtn, "click", () => { this.clearFilter(); this.searchInput.focus(); });
+		this.searchOptionsBtn = search.createEl("button", {
+			cls: "clickable-icon column-explorer-search-options",
+			attr: { type: "button", "aria-label": t("searchOptions"), "aria-haspopup": "menu", "data-action": "search-options" },
+		});
+		setIcon(this.searchOptionsBtn, "list-filter");
+		this.registerDomEvent(this.searchOptionsBtn, "click", () => this.showSearchOptionsMenu(this.searchOptionsBtn));
+		this.registerDomEvent(this.searchOptionsBtn, "keydown", event => {
+			if (event.key !== "Escape") return;
+			event.preventDefault();
+			if (this.multiSel.size > 0) { this.clearMulti(); return; }
+			if (this.searchOpen) this.toggleMobileSearch();
+			else if (this.hasFilter()) this.clearFilter();
+			this.columnsEl.focus();
+		});
 		this.registerDomEvent(this.searchInput, "input", () => this.applyFilter());
 		this.registerDomEvent(this.searchInput, "keydown", (e) => {
 			if (e.key !== "Escape") return;
 			e.preventDefault();
 			if (this.multiSel.size > 0) { this.clearMulti(); return; }
 			// Аппаратная клавиатура есть и на планшете — Escape закрывает строку целиком
-			if (this.searchOpen) { this.toggleMobileSearch(); return; }
-			this.clearFilter();
+			if (this.searchOpen) this.toggleMobileSearch();
+			else this.clearFilter();
 			this.columnsEl.focus();
 		});
 
 		this.filterInfoEl = (this.searchRowEl ?? container).createDiv({ cls: "column-explorer-filter-info" });
-		this.filterStatusEl = this.filterInfoEl.createSpan({ attr: { role: "status", "aria-live": "polite" } });
-		this.stateFilterEl = this.filterInfoEl.createEl("select", {
-			cls: "column-explorer-state-filter",
-			attr: { "aria-label": t("filterState") },
-		});
-		for (const [value, label] of [
-			["all", t("filterAll")],
-			["new", t("filterNew")],
-			["modified", t("filterModified")],
-			["unread", t("filterUnread")],
-		] as const) {
-			this.stateFilterEl.createEl("option", { value, text: label });
-		}
-		this.registerDomEvent(this.stateFilterEl, "change", () => {
-			const value = this.stateFilterEl.value;
-			this.stateFilter = value === "new" || value === "modified" || value === "unread" ? value : "all";
-			this.clearMulti();
-			this.render();
-		});
+		this.filterInfoEl.hidden = true;
 		const vaultSearch = this.filterInfoEl.createEl("button", {
 			text: t("searchVault"), attr: { type: "button" },
 		});
 		this.registerDomEvent(vaultSearch, "click", () => {
 			new VaultFileSearchModal(this, this.searchInput.value.trim()).open();
 		});
-		const folderSearch = this.filterInfoEl.createEl("button", {
-			text: t("goToFolder"), attr: { type: "button" },
-		});
-		this.registerDomEvent(folderSearch, "click", () => {
-			new FolderNavigationModal(this, this.searchInput.value.trim()).open();
-		});
-		this.registerDomEvent(this.filterInfoEl, "keydown", (event) => {
+		this.registerDomEvent(vaultSearch, "keydown", event => {
 			if (event.key !== "Escape") return;
 			event.preventDefault();
-			if (this.multiSel.size > 0) {
-				this.clearMulti();
-				return;
-			}
-			if (this.hasFilter()) this.clearFilter();
+			if (this.multiSel.size > 0) { this.clearMulti(); return; }
+			if (this.searchOpen) this.toggleMobileSearch();
+			else this.clearFilter();
 			this.columnsEl.focus();
 		});
 
@@ -293,10 +289,13 @@ export class ColumnExplorerView extends ItemView {
 		// При открытой виртуальной колонке точечный refresh её не найдёт
 		// (сентинел — не путь папки), поэтому create/delete → полный рендер
 		this.registerEvent(this.app.vault.on("create", (f) => {
+			this.invalidateUnreadAncestors(f.path);
 			this.invalidateCalendarCache();
 			this.markDirty(this.specialKind(this.selection[0]) ? null : f.parent?.path ?? null);
 		}));
 		this.registerEvent(this.app.vault.on("delete", (f) => {
+			if (f instanceof TFolder) this.unreadFolders.totals.clear();
+			this.invalidateUnreadAncestors(f.path);
 			this.invalidateCalendarCache();
 			const changed = this.pruneSelection(f.path);
 			this.prunePathRecords(f.path);
@@ -305,6 +304,7 @@ export class ColumnExplorerView extends ItemView {
 		}));
 		this.registerEvent(this.app.vault.on("rename", (f, oldPath) => {
 			this.invalidateCalendarCache();
+			this.unreadFolders.totals.clear();
 			this.remapSelection(oldPath, f.path);
 			this.remapPathRecords(oldPath, f.path);
 			// Переименование может менять заголовки колонок и две папки сразу — полный рендер
@@ -348,6 +348,7 @@ export class ColumnExplorerView extends ItemView {
 		this.applyFilter.cancel();
 		window.clearTimeout(this.typeaheadTimer);
 		window.clearTimeout(this.renameTimer);
+		window.clearTimeout(this.navVisitTimer);
 		commitActiveResize();
 		clearActiveDrag();
 		if (this.columnsEl) disconnectListObservers(this.columnsEl);
@@ -420,6 +421,33 @@ export class ColumnExplorerView extends ItemView {
 				this.autoResizePanel();
 			}));
 		menu.showAtMouseEvent(event);
+	}
+
+	private showSearchOptionsMenu(anchor: HTMLElement) {
+		const menu = new Menu();
+		const query = this.searchInput.value.trim();
+		menu.addItem(item => item.setTitle(t("searchVault")).setIcon("search")
+			.onClick(() => new VaultFileSearchModal(this, query).open()));
+		menu.addItem(item => item.setTitle(t("goToFolder")).setIcon("folder-search")
+			.onClick(() => new FolderNavigationModal(this, query).open()));
+		menu.addSeparator();
+		const enabled = !this.searchInput.disabled;
+		for (const [value, label] of [
+			["all", t("filterAll")],
+			["new", t("filterNew")],
+			["modified", t("filterModified")],
+			["unread", t("filterUnread")],
+		] as const) {
+			menu.addItem(item => item.setTitle(label).setChecked(this.stateFilter === value).setDisabled(!enabled)
+				.onClick(() => {
+					if (!enabled) return;
+					this.stateFilter = value;
+					this.clearMulti();
+					this.render();
+				}));
+		}
+		const rect = anchor.getBoundingClientRect();
+		menu.showAtPosition({ x: rect.left, y: rect.bottom, width: rect.width }, anchor.ownerDocument);
 	}
 
 	/* ------------------------------ mobile --------------------------- */
@@ -557,15 +585,24 @@ export class ColumnExplorerView extends ItemView {
 			if (this.multiSel.size === 0) this.clearMulti();
 		}
 		this.syncMultiSelDom();
-		this.filterInfoEl.hidden = this.searchInput.disabled;
-		if (!this.hasFilter()) { this.filterStatusEl.setText(t("filterScope")); return; }
-		const matches = new Set<string>();
-		this.columnsEl.querySelectorAll<HTMLElement>(".column-explorer-column[data-depth]").forEach(column => {
-			for (const item of this.siblingsAt(Number(column.dataset.depth))) {
-				if (this.app.vault.getAbstractFileByPath(item.path) instanceof TFile) matches.add(item.path);
-			}
-		});
-		this.filterStatusEl.setText(t("filterMatches", { n: matches.size }));
+		if (this.searchInput.disabled || this.filter.length === 0) {
+			this.filterInfoEl.hidden = true;
+			return;
+		}
+		const hasMountedFile = Array.from(this.columnsEl.querySelectorAll<HTMLElement>(".column-explorer-item[data-path]"))
+			.some(item => this.app.vault.getAbstractFileByPath(item.dataset.path ?? "") instanceof TFile);
+		if (hasMountedFile) {
+			this.filterInfoEl.hidden = true;
+			return;
+		}
+		// Large folder columns mount only one chunk. Scan the complete logical
+		// list only for columns that still have a load sentinel, so ordinary and
+		// virtual columns do not pay for another sort on every render.
+		const hasUnmountedFile = Array.from(this.columnsEl.querySelectorAll<HTMLElement>(".column-explorer-column[data-depth]"))
+			.some(column => column.querySelector(".column-explorer-load-more")
+				&& this.siblingsAt(Number(column.dataset.depth)).some(item =>
+					this.app.vault.getAbstractFileByPath(item.path) instanceof TFile));
+		this.filterInfoEl.hidden = hasUnmountedFile;
 	}
 
 	/** File order of the rendered list containing the requested preview. */
@@ -627,7 +664,6 @@ export class ColumnExplorerView extends ItemView {
 		this.filter = "";
 		this.searchInput.value = "";
 		this.stateFilter = "all";
-		this.stateFilterEl.value = "all";
 	}
 
 	clearFilter() {
@@ -751,13 +787,25 @@ export class ColumnExplorerView extends ItemView {
 		this.markDirty(this.specialKind(this.selection[0]) || selectionAffected ? null : file.parent?.path ?? null);
 	}
 
+	private invalidateUnreadAncestors(path: string) {
+		for (let slash = path.lastIndexOf("/"); slash >= 0; slash = path.lastIndexOf("/")) {
+			path = path.slice(0, slash);
+			this.unreadFolders.totals.delete(path);
+			if (this.plugin.settings.showUnreadMarkers) this.dirtyUnreadFolders.add(path);
+		}
+	}
+
 	private doRefresh() {
 		if (this.fullRenderPending) {
 			this.fullRenderPending = false;
 			this.dirtyFolders.clear();
+			this.dirtyUnreadFolders.clear();
 			this.render();
 			return;
 		}
+		for (const path of this.dirtyUnreadFolders) refreshUnreadMarker(this, this.columnsEl, path);
+		this.dirtyUnreadFolders.clear();
+		if (!this.dirtyFolders.size) return;
 		for (const path of this.dirtyFolders) {
 			const list = this.columnsEl.querySelector<HTMLElement>(
 				`.column-explorer-column[data-folder-path="${CSS.escape(path)}"] .column-explorer-list`
@@ -805,12 +853,18 @@ export class ColumnExplorerView extends ItemView {
 	render() {
 		this.updateColumnLockButton();
 		this.updateCollapseButton();
-		this.stateFilterEl.value = this.stateFilter;
+		const activeStateFilter = this.stateFilter !== "all";
+		this.searchOptionsBtn.dataset.stateFilter = this.stateFilter;
+		this.searchOptionsBtn.toggleClass("is-active", activeStateFilter);
+		this.searchOptionsBtn.setAttribute("aria-pressed", String(activeStateFilter));
+		this.searchOptionsBtn.setAttribute("aria-label", activeStateFilter
+			? `${t("searchOptions")}: ${t(this.stateFilter === "new" ? "filterNew" : this.stateFilter === "modified" ? "filterModified" : "filterUnread")}`
+			: t("searchOptions"));
 		this.clearFilterBtn.hidden = !this.hasFilter();
 		const filterApplies = this.specialKind(this.selection[0]) !== "storage"
+			&& this.specialKind(this.selection[0]) !== "heatmap"
 			&& !(this.specialKind(this.selection[0]) === "calendar" && this.selection.length === 1);
 		this.searchInput.disabled = !filterApplies;
-		this.stateFilterEl.disabled = !filterApplies;
 		this.searchInput.parentElement?.toggleClass("is-inactive", !filterApplies);
 		// Перерисовка убивает список с dragend и колонку с resize-ручкой —
 		// снимаем оба «висящих» состояния сами
@@ -863,6 +917,7 @@ export class ColumnExplorerView extends ItemView {
 			this.selection.pop();
 		}
 		this.recordHistory();
+		this.scheduleNavigationVisit();
 
 		// Фиксация числа колонок: первые N−1 колонок заморожены на месте,
 		// последняя всегда показывает самую глубокую папку цепочки —
@@ -894,6 +949,8 @@ export class ColumnExplorerView extends ItemView {
 			previewOf(this.selection[1]);
 		} else if (special === "storage") {
 			renderStorageColumn(this, this.columnsEl);
+		} else if (special === "heatmap") {
+			renderHeatmapColumn(this, this.columnsEl);
 		} else if (special === "calendar") {
 			const daySentinel = this.selection[1];
 			// На телефоне колонка одна: открытый день заменяет сетку месяца
@@ -1059,6 +1116,7 @@ export class ColumnExplorerView extends ItemView {
 				: path === BOOKMARKS_PATH ? t("bookmarks")
 				: path === CALENDAR_PATH ? t("calendar")
 				: path === STORAGE_PATH ? t("diskUsage")
+				: path === HEATMAP_PATH ? t("mostUsed")
 				: path.startsWith(DAY_PATH_PREFIX) ? path.slice(DAY_PATH_PREFIX.length)
 				: path.split("/").pop() ?? path;
 			addSegment(label, i + 1, i === this.selection.length - 1, f instanceof TFolder ? f : undefined, f?.path ?? path);
@@ -1088,13 +1146,15 @@ export class ColumnExplorerView extends ItemView {
 	/** Точечно обновить маркер непрочитанного — без ре-рендера колонки. */
 	updateUnreadMarker(path: string) {
 		if (!this.columnsEl) return;
+		this.invalidateUnreadAncestors(path);
 		if (this.stateFilter !== "all") {
 			const file = this.app.vault.getAbstractFileByPath(path);
 			if (file) this.markStateFilterDirty(file);
 			else this.markDirty(null);
 			return;
 		}
-		refreshUnreadMarker(this, this.columnsEl, path);
+		if (this.plugin.settings.showUnreadMarkers) refreshUnreadMarker(this, this.columnsEl, path);
+		if (this.dirtyUnreadFolders.size) this.flushRefresh();
 	}
 
 	/* ----------------------------- actions --------------------------- */
@@ -1128,9 +1188,10 @@ export class ColumnExplorerView extends ItemView {
 	}
 
 	/** Тип спецпункта по сентинел-пути с учётом настроек и доступности. */
-	specialKind(path: string | undefined): "recents" | "bookmarks" | "calendar" | "storage" | null {
+	specialKind(path: string | undefined): "recents" | "bookmarks" | "calendar" | "storage" | "heatmap" | null {
 		const s = this.plugin.settings;
 		if (path === RECENTS_PATH && s.showRecents) return "recents";
+		if (path === HEATMAP_PATH && s.showMostUsed) return "heatmap";
 		if (path === BOOKMARKS_PATH && ((s.showBookmarks && this.bookmarksAvailable()) || (s.showFavorites && s.favorites.length > 0))) return "bookmarks";
 		if (path === CALENDAR_PATH && s.showCalendar) return "calendar";
 		if (path === STORAGE_PATH && s.showStorage) return "storage";
@@ -1158,7 +1219,39 @@ export class ColumnExplorerView extends ItemView {
 		this.sunburst = null;
 	}
 
+	/** Перенести фокус тепловой карты в папку ("" — корень). */
+	setHeatmapFocus(path: string) {
+		this.heatmapFocus = path;
+		this.render();
+	}
+
+	/** Перерисовать открытую тепловую карту — засчитан новый визит. */
+	refreshHeatmapColumn() {
+		if (this.specialKind(this.selection[0]) === "heatmap") this.render();
+	}
+
+	/**
+	 * Остановка в папке колонок — тоже визит, но только если человек на ней
+	 * задержался: проходные папки по пути вглубь не засчитываются.
+	 */
+	private scheduleNavigationVisit() {
+		if (!this.plugin.settings.showMostUsed) return;
+		let deepest: string | null = null;
+		for (const path of this.selection) {
+			const f = this.app.vault.getAbstractFileByPath(path);
+			if (f instanceof TFolder) deepest = f.path; else break;
+		}
+		if (deepest === this.navVisitPath) return;
+		window.clearTimeout(this.navVisitTimer);
+		this.navVisitPath = deepest;
+		if (!deepest) return;
+		this.navVisitTimer = window.setTimeout(() => {
+			if (this.navVisitPath === deepest) this.plugin.recordFolderVisit?.(deepest);
+		}, NAV_VISIT_DWELL_MS);
+	}
+
 	selectSpecial(path: string) {
+		if (path === HEATMAP_PATH && this.selection[0] !== HEATMAP_PATH) this.heatmapFocus = "";
 		this.selection = [path];
 		this.clearMulti();
 		this.persistState();
@@ -1666,6 +1759,11 @@ export class ColumnExplorerView extends ItemView {
 			// В диаграмме «Использование диска» Escape — шаг зума наружу
 			if (this.specialKind(this.selection[0]) === "storage" && this.sunburst?.zoomOut()) {
 				e.preventDefault();
+			} else if (this.specialKind(this.selection[0]) === "heatmap" && this.heatmapFocus) {
+				// В тепловой карте Escape — шаг наружу, к родительской папке
+				e.preventDefault();
+				const slash = this.heatmapFocus.lastIndexOf("/");
+				this.setHeatmapFocus(slash > 0 ? this.heatmapFocus.slice(0, slash) : "");
 			} else if (this.hasFilter()) {
 				e.preventDefault();
 				this.clearFilter();
@@ -1732,7 +1830,7 @@ export class ColumnExplorerView extends ItemView {
 				return [...favorites, ...bookmarks].map(toEntry);
 			}
 			// Диаграмма — не список: стрелками внутрь неё ходить некуда
-			if (special === "storage") return [];
+			if (special === "storage" || special === "heatmap") return [];
 			// Календарь: глубина 1 — сетка дней (не список), глубина 2 — файлы дня
 			const day = this.selectedDayKey();
 			return depth === 2 && day ? this.filteredItems(this.filesCreatedOn(day)).map(toEntry) : [];
@@ -1745,6 +1843,7 @@ export class ColumnExplorerView extends ItemView {
 		if (this.specialKind(BOOKMARKS_PATH)) specials.push({ path: BOOKMARKS_PATH, name: t("bookmarks") });
 		if (this.specialKind(CALENDAR_PATH)) specials.push({ path: CALENDAR_PATH, name: t("calendar") });
 		if (this.specialKind(STORAGE_PATH)) specials.push({ path: STORAGE_PATH, name: t("diskUsage") });
+		if (this.specialKind(HEATMAP_PATH)) specials.push({ path: HEATMAP_PATH, name: t("mostUsed") });
 		return this.plugin.settings.specialItemsPosition === "top" ? [...specials, ...entries] : [...entries, ...specials];
 	}
 

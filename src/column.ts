@@ -1,11 +1,13 @@
 import { Platform, TAbstractFile, TFile, TFolder, getLanguage, setIcon } from "obsidian";
 import { t } from "./i18n";
-import { BOOKMARKS_PATH, CALENDAR_PATH, DAY_PATH_PREFIX, DEFAULT_STORAGE_COLUMN_WIDTH, RECENTS_PATH, STORAGE_PATH, dayKey, matchRanges, monthGrid, unreadState } from "./pure";
+import { BOOKMARKS_PATH, CALENDAR_PATH, DAY_PATH_PREFIX, DEFAULT_HEATMAP_COLUMN_WIDTH, DEFAULT_STORAGE_COLUMN_WIDTH, HEATMAP_PATH, RECENTS_PATH, STORAGE_PATH, dayKey, matchRanges, monthGrid, unreadState } from "./pure";
+import { mountHeatmap } from "./usage/heatmap";
 import { displayName, folderNoteOf, iconFor, isImageFile } from "./utils";
 import { addUpButton, setupLongPress } from "./mobile";
-import { notifyDragManager, setupColumnDnd } from "./dnd";
+import { setupColumnDnd, setupDragSource } from "./dnd";
 import { showColumnHeaderMenu, showColumnSortMenu, showFileMenu, showFolderBackgroundMenu, showRecentsMenu, sortLabel } from "./menus";
 import { MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH, ROOT_COLUMN_EXTRA_WIDTH } from "./settings";
+import { VaultFileSearchModal } from "./search";
 import type { ColumnExplorerView } from "./view";
 
 function itemFromEvent(e: Event): { el: HTMLElement; path: string } | null {
@@ -288,33 +290,40 @@ function buildItem(view: ColumnExplorerView, f: TAbstractFile, depth: number, is
 	return item;
 }
 
-/**
- * Маркер непрочитанного: бейдж «New» у файла, которого человек ещё не
- * открывал, или точка у файла, изменённого после прочтения (агентом, ботом,
- * синхронизацией). Папок не касается — обход их содержимого при каждом
- * рендере слишком дорог. В list-режиме элемент встаёт слева от названия,
- * в grid — угловым оверлеем поверх иконки (позиционирует CSS).
- */
 function addUnreadMarker(view: ColumnExplorerView, item: HTMLElement, f: TAbstractFile) {
 	const s = view.plugin.settings;
-	if (!s.showUnreadMarkers || !(f instanceof TFile)) return;
-	const state = unreadState(f.stat, s.seenAt[f.path], s.unreadBaseline);
-	if (!state) return;
-	const marker = state === "new"
-		? createDiv({ cls: "column-explorer-item-badge", text: t("unreadNew") })
-		: createDiv({ cls: "column-explorer-item-dot", attr: { "aria-label": t("unreadModifiedTooltip") } });
-	item.addClass(state === "new" ? "has-unread-new" : "has-unread-mod");
-	// Слева от названия: и при первом рендере, и при точечном обновлении
+	if (!s.showUnreadMarkers) return;
 	const title = item.querySelector(".column-explorer-item-title");
-	if (title) item.insertBefore(marker, title);
-	else item.appendChild(marker);
+	if (f instanceof TFolder) {
+		const count = view.unreadFolders.count(f, s);
+		if (count) {
+			const label = t("unreadInFolder", { folder: f.path });
+			const accessibleLabel = `${t("unreadFolderCount", { count })}. ${label}`;
+			const button = item.createEl("button", {
+				cls: "column-explorer-unread-count",
+				text: String(count),
+				attr: { type: "button", "aria-label": accessibleLabel, "aria-haspopup": "dialog" },
+			});
+			title?.after(button);
+			button.addEventListener("pointerdown", (event) => event.stopPropagation());
+			button.addEventListener("click", (event) => {
+				event.preventDefault();
+				event.stopPropagation();
+				new VaultFileSearchModal(view, "", view.unreadFolders.files(f, s), label).open();
+			});
+		}
+	} else if (f instanceof TFile) {
+		const state = unreadState(f.stat, s.seenAt[f.path], s.unreadBaseline);
+		if (!state) return;
+		item.addClass(state === "new" ? "has-unread-new" : "has-unread-mod");
+		title?.before(createDiv({
+			cls: "column-explorer-item-dot",
+			attr: { role: "img", "aria-label": t(state === "new" ? "unreadNew" : "unreadModifiedTooltip") },
+		}));
+	}
 }
 
-/**
- * Перерисовать маркер одного файла на месте: фоновая правка не должна
- * пересобирать колонку — это сбрасывает прокрутку и инкрементальный рендер.
- * Путь, которого нет в DOM (файл не показан), молча игнорируется.
- */
+/** Update all visible occurrences without replacing rows or interrupting inline rename. */
 export function refreshUnreadMarker(view: ColumnExplorerView, container: HTMLElement, path: string) {
 	const items = container.querySelectorAll<HTMLElement>(
 		`.column-explorer-item[data-path="${CSS.escape(path)}"]`
@@ -322,8 +331,7 @@ export function refreshUnreadMarker(view: ColumnExplorerView, container: HTMLEle
 	items.forEach((item) => {
 		item.removeClass("has-unread-new");
 		item.removeClass("has-unread-mod");
-		item.querySelector(".column-explorer-item-badge")?.remove();
-		item.querySelector(".column-explorer-item-dot")?.remove();
+		item.querySelector(".column-explorer-item-dot, .column-explorer-unread-count")?.remove();
 		const f = view.app.vault.getAbstractFileByPath(path);
 		if (f) addUnreadMarker(view, item, f);
 	});
@@ -334,11 +342,12 @@ function buildSpecialItems(view: ColumnExplorerView): HTMLElement[] {
 	const items: HTMLElement[] = [];
 	if (view.specialKind(RECENTS_PATH)) items.push(buildSpecialItem(view, RECENTS_PATH, "history", t("recents")));
 	if (view.specialKind(BOOKMARKS_PATH)) items.push(buildSpecialItem(view, BOOKMARKS_PATH, "bookmark", t("bookmarks")));
-	if (view.specialKind(CALENDAR_PATH) || view.specialKind(STORAGE_PATH)) {
+	if (view.specialKind(CALENDAR_PATH) || view.specialKind(STORAGE_PATH) || view.specialKind(HEATMAP_PATH)) {
 		items.push(createDiv({ cls: "column-explorer-section-label", text: t("tools") }));
 	}
 	if (view.specialKind(CALENDAR_PATH)) items.push(buildSpecialItem(view, CALENDAR_PATH, "calendar-days", t("calendar")));
 	if (view.specialKind(STORAGE_PATH)) items.push(buildSpecialItem(view, STORAGE_PATH, "pie-chart", t("diskUsage")));
+	if (view.specialKind(HEATMAP_PATH)) items.push(buildSpecialItem(view, HEATMAP_PATH, "flame", t("mostUsed")));
 	if (items.length > 0) items.push(createDiv({ cls: "column-explorer-section-divider" }));
 	return items;
 }
@@ -419,19 +428,8 @@ export function renderFileListColumn(
 		const f = hit ? view.app.vault.getAbstractFileByPath(hit.path) : null;
 		if (f) showFileMenu(view, e, f, depth);
 	});
-	// Только dragstart: перетащить файл в обычную колонку — payload через
-	// dataTransfer, drop-приёма у виртуальных колонок нет
-	if (!Platform.isMobile) {
-		list.addEventListener("dragstart", (e: DragEvent) => {
-			const hit = itemFromEvent(e);
-			const f = hit ? view.app.vault.getAbstractFileByPath(hit.path) : null;
-			if (!f) return;
-			// dragManager — чтобы drop в редактор вставлял ссылку, а не сырой JSON
-			notifyDragManager(view.app, e, f);
-			e.dataTransfer?.setData("text/plain", JSON.stringify([f.path]));
-		});
-	}
 	if (Platform.isMobile) setupLongPress(view, list, depth);
+	else setupDragSource(view, list, depth);
 	addResizeHandle(view, col, widthKey);
 	return col;
 }
@@ -528,6 +526,23 @@ export function renderStorageColumn(view: ColumnExplorerView, container: HTMLEle
 
 	view.sunburstController().mount(col);
 	addResizeHandle(view, col, STORAGE_PATH);
+	return col;
+}
+
+/** Колонка «Часто посещаемые»: тепловая карта папок. */
+export function renderHeatmapColumn(view: ColumnExplorerView, container: HTMLElement) {
+	const col = container.createDiv({ cls: "column-explorer-column column-explorer-heatmap-column" });
+	col.dataset.depth = "1";
+	col.dataset.folderPath = HEATMAP_PATH;
+	const customWidth = view.plugin.settings.columnWidths[HEATMAP_PATH] ?? DEFAULT_HEATMAP_COLUMN_WIDTH;
+	col.style.setProperty("--ce-col-width", customWidth + "px");
+
+	const header = col.createDiv({ cls: "column-explorer-column-header" });
+	if (Platform.isMobile) addUpButton(view, header);
+	header.createSpan({ cls: "column-explorer-column-title", text: t("mostUsed") });
+
+	mountHeatmap(view, col);
+	addResizeHandle(view, col, HEATMAP_PATH);
 	return col;
 }
 

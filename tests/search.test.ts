@@ -21,6 +21,43 @@ describe("vault file search", () => {
 		expect(modal.getItems().map(f => f.path)).toEqual(["notes/a.md", "image.png"]);
 		expect(modal.getItemText(modal.getItems()[0])).toBe("notes/a.md");
 	});
+	test("prunes descendants of folders matched by a name glob in one tree walk", () => {
+		const vault = makeVault([
+			"notes/a.md", "hidden/old.md", "Hidden-Archive/secret.md",
+			"Hidden-Archive/deep/asset.pdf", "visible/image.png",
+		]);
+		const app = makeApp(vault);
+		const getFiles = vi.spyOn(app.vault, "getFiles");
+		const view = {
+			app,
+			plugin: makePlugin(app, { excludePatterns: "hidden/, Hidden-*" }),
+			revealFile: vi.fn(),
+		} as unknown as ColumnExplorerView;
+
+		const items = new VaultFileSearchModal(view, "").getItems();
+
+		expect(items.map(file => file.path)).toEqual(["notes/a.md", "visible/image.png"]);
+		expect(getFiles).not.toHaveBeenCalled();
+	});
+	test("returns an empty global result for an empty vault", () => {
+		const vault = makeVault([]);
+		const app = makeApp(vault);
+		const view = { app, plugin: makePlugin(app), revealFile: vi.fn() } as unknown as ColumnExplorerView;
+
+		expect(new VaultFileSearchModal(view, "").getItems()).toEqual([]);
+	});
+	test("can be limited to an exact supplied file list", async () => {
+		const { vault, app, revealFile } = setup();
+		const image = vault.getAbstractFileByPath("image.png") as TFile;
+		const notes = vault.getAbstractFileByPath("notes/a.md") as TFile;
+		const view = { app, plugin: makePlugin(app), revealFile } as unknown as ColumnExplorerView;
+		const modal = new VaultFileSearchModal(view, "", [image, notes], "Unread in notes");
+
+		await modal.onOpen();
+
+		expect(modal.inputEl.value).toBe("");
+		expect(modal.getItems().map(file => file.path)).toEqual(["image.png", "notes/a.md"]);
+	});
 	test("choosing a result reveals and opens it; vanished results are ignored", () => {
 		const { modal, vault, app, revealFile } = setup();
 		const file = vault.getAbstractFileByPath("notes/a.md") as TFile;

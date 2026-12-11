@@ -22,7 +22,7 @@ async function mountView(paths: string[], settings: Partial<ColumnExplorerSettin
 	// сдвигают индексы, а здесь проверяется навигация по обычным файлам.
 	// Тесты самих спецпунктов включают их явно.
 	const plugin = makePlugin(app, {
-		showRecents: false, showBookmarks: false, showCalendar: false, showStorage: false, ...settings,
+		showRecents: false, showBookmarks: false, showCalendar: false, showStorage: false, showMostUsed: false, ...settings,
 	});
 	// leaf.getRoot() зовёт autoResizePanel — отдаём объект, не равный
 	// left/rightSplit, чтобы ширину панели тесты не трогали
@@ -70,9 +70,15 @@ describe("onOpen", () => {
 		const search = view.contentEl.querySelector<HTMLInputElement>('input[type="search"]')!;
 		search.value = "missing";
 		search.dispatchEvent(new Event("input"));
-		const filter = view.contentEl.querySelector<HTMLSelectElement>(".column-explorer-state-filter")!;
-		filter.value = "new";
-		filter.dispatchEvent(new Event("change"));
+		let filterMenu: MockMenu | undefined;
+		const showFilterMenu = vi.spyOn(Menu.prototype, "showAtPosition").mockImplementation(function(this: Menu) {
+			filterMenu = this as unknown as MockMenu;
+			return this;
+		});
+		const filter = view.contentEl.querySelector<HTMLButtonElement>('[data-action="search-options"]')!;
+		filter.click();
+		filterMenu!.items.find(item => item.title === "New")!.callback!();
+		showFilterMenu.mockRestore();
 		view.multiSel.add("other/a.md");
 		active.mockReturnValue(vault.getAbstractFileByPath("notes/sub/deep.md") as TFile);
 
@@ -84,7 +90,8 @@ describe("onOpen", () => {
 		expect(view.contentEl.querySelector(".column-explorer-breadcrumbs")?.textContent).toContain("sub");
 		expect(view.contentEl.querySelector(".column-explorer-crumb.is-current")?.getAttribute("title")).toBe("notes/sub/deep.md");
 		expect(search.value).toBe("");
-		expect(filter.value).toBe("all");
+		expect(filter.dataset.stateFilter).toBe("all");
+		expect(filter.classList.contains("is-active")).toBe(false);
 		expect(view.multiSel.size).toBe(0);
 		expect(app.opened).toEqual([]);
 	});
@@ -614,17 +621,17 @@ describe("more keyboard shortcuts", () => {
 });
 
 describe("daily usability", () => {
-	test("filter counts matching files across open columns and keeps folders navigable", async () => {
+	test("filter stays compact while open columns have matches and keeps folders navigable", async () => {
 		const { view } = await mountView(["match.md", "folder/match-child.md", "folder/other.md", "elsewhere/unopened-match.md"]);
 		view.selection = ["folder"];
 		view.render();
 		const input = view.contentEl.querySelector<HTMLInputElement>(".column-explorer-search")!;
 		input.value = "match";
 		input.dispatchEvent(new Event("input"));
-		expect(view.contentEl.querySelector(".column-explorer-filter-info [role=status]")?.textContent).toBe("Matching files: 2 · Open columns");
+		expect(view.contentEl.querySelector<HTMLElement>(".column-explorer-filter-info")?.hidden).toBe(true);
 		expect(view.childrenOf(view.app.vault.getRoot()).some(file => file.path === "elsewhere")).toBe(true);
 		view.clearFilter();
-		expect(view.contentEl.querySelector(".column-explorer-filter-info [role=status]")?.textContent).toBe("Open columns · File names");
+		expect(view.contentEl.querySelector<HTMLElement>(".column-explorer-filter-info")?.hidden).toBe(true);
 	});
 
 	test("desktop selection bar copies the selected paths and Escape clears selection before filter", async () => {
@@ -693,7 +700,7 @@ describe("usability integration regressions", () => {
 		open.mockRestore();
 	});
 
-	test("zero-result filter counts no folders and refreshes after matching-file deletion", async () => {
+	test("zero-result filter offers vault search after matching-file deletion", async () => {
 		const { view, vault, app } = await mountView(["folder/a.md", "match.md"]);
 		const input = view.contentEl.querySelector<HTMLInputElement>(".column-explorer-search")!;
 		input.value = "match"; input.dispatchEvent(new Event("input"));
@@ -701,7 +708,10 @@ describe("usability integration regressions", () => {
 		vault.index.delete(file.path);
 		file.parent!.children = file.parent!.children.filter(child => child !== file);
 		app.vault.trigger("delete", file);
-		expect(view.contentEl.querySelector(".column-explorer-filter-info [role=status]")?.textContent).toBe("Matching files: 0 · Open columns");
+		const fallback = view.contentEl.querySelector<HTMLElement>(".column-explorer-filter-info");
+		expect(fallback?.hidden).toBe(false);
+		expect(fallback?.querySelector("button")?.textContent).toBe("Search entire vault");
+		expect(view.contentEl.querySelector('.column-explorer-item[data-path="folder"]')).not.toBeNull();
 	});
 
 	test("selection updates accessibility state and clears when a selected file disappears", async () => {

@@ -1,10 +1,10 @@
-import { App, Notice, TFile, TFolder, normalizePath } from "obsidian";
+import { App, Notice, TAbstractFile, TFile, TFolder, normalizePath } from "obsidian";
 import { t } from "./i18n";
 import { availablePath, errorMessage } from "./pure";
 
 const UNDO_NOTICE_MS = 8000;
 
-interface MoveRecord { from: string; to: string }
+interface MoveRecord { from: string; to: string; file: TAbstractFile }
 interface UndoMoveResult { restored: number; skipped: number; failed: number }
 export interface MoveFilesResult { movedPaths: string[]; remainingPaths: string[] }
 
@@ -47,7 +47,7 @@ export async function moveFilesDetailed(app: App, paths: string[], target: TFold
 		// Сбой одного файла не должен рвать всю пачку — сообщаем и идём дальше
 		try {
 			await app.fileManager.renameFile(src, dest);
-			moves.push({ from: path, to: dest });
+			moves.push({ from: path, to: dest, file: src });
 		} catch (err) {
 			new Notice(t("moveFailed", { name: src.name, error: errorMessage(err) }));
 			remainingPaths.push(path);
@@ -78,7 +78,7 @@ async function undoMoves(app: App, moves: MoveRecord[]): Promise<UndoMoveResult>
 	for (const move of moves) {
 		const f = app.vault.getAbstractFileByPath(move.to);
 		// Файл мог быть удалён/переименован, а исходное имя — занято заново
-		if (!f || app.vault.getAbstractFileByPath(move.from)) {
+		if (!f || f !== move.file || app.vault.getAbstractFileByPath(move.from)) {
 			skipped++;
 			continue;
 		}

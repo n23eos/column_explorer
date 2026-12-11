@@ -1,5 +1,5 @@
 import { TAbstractFile, TFile, TFolder } from "obsidian";
-import { matchesExcludePatterns, naturalCompare, parseExcludePatterns, pinnedFirst } from "./pure";
+import { matchesExcludePatterns, naturalCompare, parseExcludePatterns, pinnedFirst, unreadState } from "./pure";
 import type { ColumnExplorerSettings } from "./settings";
 
 export function sortChildren(children: TAbstractFile[], s: ColumnExplorerSettings, mode = s.sortMode): TAbstractFile[] {
@@ -33,6 +33,54 @@ export function visibleChildren(folder: TFolder, s: ColumnExplorerSettings): TAb
 	}
 	const mode = s.columnSortModes[folder.path] ?? s.sortMode;
 	return pinnedFirst(sortChildren(children, s, mode), (c) => s.pinnedPaths[c.path]);
+}
+
+/** Subtree totals are shared by every occurrence of a folder in one view. */
+export class UnreadFolderCounts {
+	readonly totals = new Map<string, number>();
+	private exclusions = "";
+	private patterns: string[] = [];
+
+	count(folder: TFolder, settings: ColumnExplorerSettings): number {
+		this.syncExclusions(settings);
+		const cached = this.totals.get(folder.path);
+		if (cached !== undefined) return cached;
+		const count = this.walk(folder, settings);
+		this.totals.set(folder.path, count);
+		return count;
+	}
+
+	/** Collect a fresh list on demand so deleted files are never retained. */
+	files(folder: TFolder, settings: ColumnExplorerSettings): readonly TFile[] {
+		this.syncExclusions(settings);
+		const files: TFile[] = [];
+		this.walk(folder, settings, (file) => files.push(file));
+		return files;
+	}
+
+	private syncExclusions(settings: ColumnExplorerSettings) {
+		if (this.exclusions !== settings.excludePatterns) {
+			this.totals.clear();
+			this.exclusions = settings.excludePatterns;
+			this.patterns = parseExcludePatterns(this.exclusions);
+		}
+	}
+
+	private walk(folder: TFolder, settings: ColumnExplorerSettings, visit?: (file: TFile) => void): number {
+		let count = 0;
+		for (const child of folder.children) {
+			if (matchesExcludePatterns(child.path, this.patterns)) continue;
+			if (child instanceof TFolder) count += visit
+				? this.walk(child, settings, visit)
+				: this.count(child, settings);
+			else if (child instanceof TFile && child.extension === "md"
+				&& unreadState(child.stat, settings.seenAt[child.path], settings.unreadBaseline)) {
+				count++;
+				visit?.(child);
+			}
+		}
+		return count;
+	}
 }
 
 /** The folder note (a note named like its folder, inside it), or null. */

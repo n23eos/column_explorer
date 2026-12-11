@@ -7,6 +7,7 @@ import {
 import { ColumnExplorerSettings, ColumnExplorerSettingTab, DEFAULT_SETTINGS, MAX_RECENT_FILES } from "./settings";
 import { FolderNavigationModal } from "./search";
 import { ColumnExplorerView, VIEW_TYPE_COLUMNS } from "./view";
+import { folderOfFile, recordVisit, seedFromRecents } from "./usage/model";
 
 /** Окно склейки отложенных записей настроек. */
 const SAVE_DEBOUNCE_MS = 1000;
@@ -14,6 +15,8 @@ const SAVE_DEBOUNCE_MS = 1000;
 export default class ColumnExplorerPlugin extends Plugin {
 	settings: ColumnExplorerSettings = DEFAULT_SETTINGS;
 	private shouldSeedRecents = false;
+	/** Ключа статистики визитов ещё нет — засеять тепловую карту из недавних. */
+	private shouldSeedUsage = false;
 	/** Плагин ещё ни разу ничего не сохранял — значит, его только что поставили. */
 	private isFirstRun = false;
 	/**
@@ -31,12 +34,18 @@ export default class ColumnExplorerPlugin extends Plugin {
 		if (this.shouldSeedRecents) {
 			this.settings.recentFiles = this.app.workspace.getLastOpenFiles();
 		}
+		// Тепловая карта в первый день не пустая: небольшой вес папкам недавних
+		if (this.shouldSeedUsage) {
+			this.settings.usageStats = seedFromRecents(this.settings.recentFiles, Date.now(), this.settings.usageHalfLifeDays);
+		}
 		// Отложенная запись не должна теряться при выгрузке плагина
 		this.register(() => this.saveQueued.run());
 		this.registerEvent(this.app.workspace.on("file-open", (f) => {
 			if (!f) return;
 			this.settings.recentFiles = pushRecent(this.settings.recentFiles, f.path, MAX_RECENT_FILES);
 			this.markSeen(f.path, Date.now());
+			const folder = folderOfFile(f.path);
+			if (folder) this.recordFolderVisit(folder);
 			this.saveQueued();
 			// Открыли — маркер непрочитанного гаснет тут же
 			this.getView()?.updateUnreadMarker(f.path);
@@ -46,6 +55,7 @@ export default class ColumnExplorerPlugin extends Plugin {
 			this.settings.recentFiles = remapPathList(this.settings.recentFiles, oldPath, f.path);
 			this.settings.favorites = remapPathList(this.settings.favorites, oldPath, f.path);
 			this.settings.seenAt = remapPathKeys(this.settings.seenAt, oldPath, f.path);
+			this.settings.usageStats = remapPathKeys(this.settings.usageStats, oldPath, f.path);
 			this.saveQueued();
 		}));
 		this.registerEvent(this.app.vault.on("delete", (f) => {
@@ -53,6 +63,7 @@ export default class ColumnExplorerPlugin extends Plugin {
 			this.settings.recentFiles = this.settings.recentFiles.filter(dropDeleted);
 			this.settings.favorites = this.settings.favorites.filter(dropDeleted);
 			this.settings.seenAt = prunePathKeys(this.settings.seenAt, f.path);
+			this.settings.usageStats = prunePathKeys(this.settings.usageStats, f.path);
 			this.saveQueued();
 		}));
 
@@ -166,6 +177,7 @@ export default class ColumnExplorerPlugin extends Plugin {
 		// Сид недавних только при ПЕРВОМ запуске (ключа ещё нет в data.json) —
 		// иначе «Очистить недавние» отменялось бы каждым перезапуском
 		this.shouldSeedRecents = data?.recentFiles === undefined;
+		this.shouldSeedUsage = data?.usageStats === undefined;
 		this.isFirstRun = data === null;
 		// Ширины колонок дня раньше писались под ключ с датой — чистим мусор
 		const widths = this.settings.columnWidths;
@@ -212,6 +224,21 @@ export default class ColumnExplorerPlugin extends Plugin {
 	/** Запись настроек со склейкой — для событий, приходящих пачками. */
 	queueSaveSettings() {
 		this.saveQueued();
+	}
+
+	/**
+	 * Засчитать визит в папку для тепловой карты. Выключенная фича ничего не
+	 * пишет; повтор в окне дедупликации отдаёт тот же объект — тогда и
+	 * сохранять нечего.
+	 */
+	recordFolderVisit(path: string) {
+		const s = this.settings;
+		if (!s.showMostUsed) return;
+		const next = recordVisit(s.usageStats, path, Date.now(), s.usageHalfLifeDays);
+		if (next === s.usageStats) return;
+		s.usageStats = next;
+		this.saveQueued();
+		this.getView()?.refreshHeatmapColumn();
 	}
 
 	/** Отметить файл прочитанным на момент `at`. Настройки не мутируются. */

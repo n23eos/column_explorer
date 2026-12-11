@@ -2,12 +2,13 @@ import { App, Notice, PluginSettingTab, Setting, SettingDefinitionItem, SliderCo
 import { t } from "./i18n";
 import {
 	DEFAULT_COLUMN_WIDTH, DEFAULT_MOBILE_ICON, DEFAULT_MOBILE_SCALE, DEFAULT_RECENT_FILES,
-	DEFAULT_STORAGE_RINGS,
-	MAX_COLUMN_WIDTH, MAX_MOBILE_ICON, MAX_MOBILE_SCALE, MAX_RECENT_FILES, MAX_STORAGE_RINGS,
-	MIN_COLUMN_WIDTH, MIN_MOBILE_ICON, MIN_MOBILE_SCALE, MIN_RECENT_FILES, MIN_STORAGE_RINGS,
+	DEFAULT_STORAGE_RINGS, DEFAULT_USAGE_HALF_LIFE,
+	MAX_COLUMN_WIDTH, MAX_MOBILE_ICON, MAX_MOBILE_SCALE, MAX_RECENT_FILES, MAX_STORAGE_RINGS, MAX_USAGE_HALF_LIFE,
+	MIN_COLUMN_WIDTH, MIN_MOBILE_ICON, MIN_MOBILE_SCALE, MIN_RECENT_FILES, MIN_STORAGE_RINGS, MIN_USAGE_HALF_LIFE,
 	COLUMN_VIEW_MODES, FOLDER_COLOR_KEYS, SORT_MODE_VALUES, normalizeMobileSettings,
 } from "./pure";
 import type ColumnExplorerPlugin from "./main";
+import type { UsageStats } from "./usage/model";
 
 // Границы и список режимов живут в pure.ts (их использует normalizeSettings);
 // здесь реэкспорт, чтобы остальные модули импортировали их как раньше
@@ -68,6 +69,12 @@ export interface ColumnExplorerSettings {
 	storageExcluded: string;
 	/** How many rings (nesting levels) the disk-usage chart draws at once. */
 	storageRingCount: number;
+	/** Show the virtual "Most used" row with the folder heat map. */
+	showMostUsed: boolean;
+	/** Days after which a folder visit weighs half as much. */
+	usageHalfLifeDays: number;
+	/** Folder visit statistics: path → decayed score at last visit. */
+	usageStats: UsageStats;
 	/** Where the virtual rows sit in the root column. */
 	specialItemsPosition: "top" | "bottom";
 	/** Where the open command and ribbon icon put the view. */
@@ -120,6 +127,9 @@ export const DEFAULT_SETTINGS: ColumnExplorerSettings = {
 	showStorage: true,
 	storageExcluded: "",
 	storageRingCount: DEFAULT_STORAGE_RINGS,
+	showMostUsed: true,
+	usageHalfLifeDays: DEFAULT_USAGE_HALF_LIFE,
+	usageStats: {},
 	specialItemsPosition: "top",
 	openLocation: "sidebar",
 	favorites: [],
@@ -234,6 +244,17 @@ export class ColumnExplorerSettingTab extends PluginSettingTab {
 						visible: () => this.plugin.settings.showStorage,
 						control: { type: "slider", key: "storageRingCount", min: MIN_STORAGE_RINGS, max: MAX_STORAGE_RINGS, step: 1 },
 					},
+					{ name: t("setShowMostUsed"), desc: t("setShowMostUsedDesc"), control: { type: "toggle", key: "showMostUsed" } },
+					{
+						name: t("setUsageHalfLife"), desc: t("setUsageHalfLifeDesc"),
+						visible: () => this.plugin.settings.showMostUsed,
+						control: { type: "slider", key: "usageHalfLifeDays", min: MIN_USAGE_HALF_LIFE, max: MAX_USAGE_HALF_LIFE, step: 1 },
+					},
+					{
+						name: t("resetUsage"), desc: t("resetUsageDesc"),
+						visible: () => this.plugin.settings.showMostUsed,
+						action: () => void this.resetUsage(),
+					},
 				],
 			},
 			{
@@ -264,6 +285,13 @@ export class ColumnExplorerSettingTab extends PluginSettingTab {
 		await this.plugin.saveSettings();
 		this.plugin.getView()?.render();
 		new Notice(t("recentsCleared"));
+	}
+
+	private async resetUsage() {
+		this.plugin.settings.usageStats = {};
+		await this.plugin.saveSettings();
+		this.plugin.getView()?.render();
+		new Notice(t("usageReset"));
 	}
 
 	/** Сброс мобильных размеров к дефолтным, с обновлением открытых слайдеров. */
@@ -299,7 +327,7 @@ export class ColumnExplorerSettingTab extends PluginSettingTab {
 		}
 		await this.plugin.saveSettings();
 		this.plugin.getView()?.render();
-		if (requireApiVersion("1.13.0") && (key === "showPreview" || key === "showRecents" || key === "showStorage")) {
+		if (requireApiVersion("1.13.0") && (key === "showPreview" || key === "showRecents" || key === "showStorage" || key === "showMostUsed")) {
 			// Re-evaluate predicates without rebuilding the settings DOM (Obsidian 1.13+).
 			// The optional call keeps the legacy 1.8.7 runtime compatible.
 			this.refreshDomState?.();
@@ -449,6 +477,19 @@ export class ColumnExplorerSettingTab extends PluginSettingTab {
 				.addSlider(sl => sl.setLimits(MIN_STORAGE_RINGS, MAX_STORAGE_RINGS, 1)
 					.setValue(s.storageRingCount)
 					.onChange(async (v) => { s.storageRingCount = v; await save(); }));
+		}
+
+		new Setting(containerEl).setName(t("setShowMostUsed")).setDesc(t("setShowMostUsedDesc"))
+			.addToggle(tg => tg.setValue(s.showMostUsed).onChange(async (v) => { s.showMostUsed = v; await saveAndRedisplay(); }));
+
+		if (s.showMostUsed) {
+			new Setting(containerEl).setName(t("setUsageHalfLife")).setDesc(t("setUsageHalfLifeDesc"))
+				.addSlider(sl => sl.setLimits(MIN_USAGE_HALF_LIFE, MAX_USAGE_HALF_LIFE, 1)
+					.setValue(s.usageHalfLifeDays)
+					.onChange(async (v) => { s.usageHalfLifeDays = v; await save(); }));
+
+			new Setting(containerEl).setName(t("resetUsage")).setDesc(t("resetUsageDesc"))
+				.addButton(b => b.setButtonText(t("clear")).onClick(() => void this.resetUsage()));
 		}
 
 		new Setting(containerEl).setName(t("headMobile")).setHeading();

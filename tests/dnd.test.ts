@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { TFolder } from "obsidian";
 import { clearActiveDrag, setupColumnDnd, setupCrumbDropTarget } from "../src/dnd";
-import { renderColumnList } from "../src/column";
+import { renderColumnList, renderFileListColumn } from "../src/column";
+import { RECENTS_PATH } from "../src/pure";
 import { makeVault } from "./setup/vault";
 import { makeView } from "./setup/view";
 import { resetObservers } from "./setup/obsidian-dom";
@@ -57,6 +58,21 @@ describe("dragstart", () => {
 
 		const payload = (e as unknown as { dataTransfer: DataTransfer }).dataTransfer.getData("text/plain");
 		expect(JSON.parse(payload)).toEqual(["a.md"]);
+	});
+
+	test("drags the whole selection from Recents into a folder", async () => {
+		const { vault, view, list } = setup(["a.md", "b.md", "target/"], "/");
+		const paths = ["a.md", "b.md"];
+		view.multiSel = new Set(paths);
+		view.multiSelDepth = 1;
+		const host = document.createElement("div");
+		renderFileListColumn(view, host, "Recents", paths.map(path => vault.index.get(path)!), RECENTS_PATH, 1);
+		const rename = vi.spyOn(view.app.fileManager, "renameFile");
+
+		dragEvent("dragstart", itemEl(host, "a.md"));
+		dragEvent("drop", itemEl(list, "target"));
+
+		await vi.waitFor(() => expect(rename.mock.calls.map(call => call[1])).toEqual(["target/a.md", "target/b.md"]));
 	});
 });
 

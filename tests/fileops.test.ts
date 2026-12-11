@@ -567,6 +567,30 @@ describe("undo notice", () => {
 		})));
 	});
 
+	test("undo skips a different file that replaced the moved destination", async () => {
+		const { app, vault, fileManager } = makeFileOpsApp(["a.md", "target/"]);
+		await moveFiles(app, ["a.md"], folderOf(vault, "target"));
+		const moved = vault.rename("a.md", "target/a.md");
+		vault.index.delete(moved.path);
+
+		const replacement = new TFile();
+		replacement.path = "target/a.md";
+		replacement.name = "a.md";
+		replacement.basename = "a";
+		replacement.extension = "md";
+		replacement.stat = { ctime: 2, mtime: 2, size: 1 };
+		replacement.parent = folderOf(vault, "target");
+		vault.index.set(replacement.path, replacement);
+
+		undoLink()?.dispatchEvent(new MouseEvent("click"));
+
+		await vi.waitFor(() => expect(createdNotices[createdNotices.length - 1]?.message).toBe(t("undoMoveResult", {
+			restored: 0, skipped: 1, failed: 0,
+		})));
+		expect(fileManager.renamed).toEqual([{ from: "a.md", to: "target/a.md" }]);
+		expect(vault.getAbstractFileByPath("target/a.md")).toBe(replacement);
+	});
+
 	test("undo skips a file whose original name is taken again", async () => {
 		const { app, vault, fileManager } = makeFileOpsApp(["a.md", "target/"]);
 		await moveFiles(app, ["a.md"], folderOf(vault, "target"));

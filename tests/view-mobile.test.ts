@@ -50,6 +50,8 @@ describe("mobile layout", () => {
 
 		const row = view.contentEl.querySelector<HTMLElement>(".column-explorer-search-row");
 		expect(row).not.toBeNull();
+		expect(row?.querySelector('[data-action="search-options"]')).not.toBeNull();
+		expect(row?.querySelector<HTMLElement>(".column-explorer-filter-info")?.hidden).toBe(true);
 		expect(row?.style.display).toBe("none");
 		expect(view.isSearchOpen()).toBe(false);
 	});
@@ -63,6 +65,17 @@ describe("mobile layout", () => {
 
 		view.toggleMobileSearch();
 		expect(view.isSearchOpen()).toBe(false);
+	});
+
+	test("Escape closes search and returns focus to the columns", async () => {
+		const { view } = await mountMobileView(["a.md"]);
+		view.toggleMobileSearch();
+		const input = view.contentEl.querySelector<HTMLInputElement>(".column-explorer-search")!;
+
+		input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+
+		expect(view.isSearchOpen()).toBe(false);
+		expect(document.activeElement).toBe(view.columnsEl);
 	});
 
 	test("shows only the deepest column", async () => {

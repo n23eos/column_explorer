@@ -10,7 +10,7 @@
 import { TAbstractFile, TFolder } from "obsidian";
 import type { ColumnExplorerView } from "../../src/view";
 import { ColumnExplorerSettings, DEFAULT_SETTINGS } from "../../src/settings";
-import { visibleChildren } from "../../src/utils";
+import { UnreadFolderCounts, visibleChildren } from "../../src/utils";
 import { FakeVault } from "./vault";
 
 export interface FakeViewOptions {
@@ -29,6 +29,7 @@ export function makeView(vault: FakeVault, options: FakeViewOptions = {}) {
 		selection: options.selection ?? [],
 		multiSel: new Set<string>(),
 		multiSelDepth: -1,
+		unreadFolders: new UnreadFolderCounts(),
 		plugin: { settings, saveSettings: () => Promise.resolve() },
 		app: {
 			vault: {

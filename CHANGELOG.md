@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.18.0] - 2026-12-11
+
+### Review changes in your vault
+
+After an AI agent edits a project, click the number next to its folder to see new and modified Markdown notes from that folder and its subfolders. Each result shows its full path. A green dot marks a new file, and an accent-colored dot marks a file edited since you last opened it. Opening a note clears its marker and updates the count. You can hide both dots and counts in settings.
+
+### Find files and revisit folders
+
+- **Find a file** filters the open columns. If there are no matches, choose **Search entire vault** to keep searching with the same query. **Search options** also lets you jump to a folder or filter by read status.
+- **Most used** shows a heat map of the folders you visit. Recent visits carry more weight, and excluded folders stay out of the totals. Use Tab or Shift+Tab to move between folders, Enter or Space to open one, and Escape to go back.
+
+### File operations
+
+- Dragging from Recents, Quick access or a calendar day now moves the whole selection.
+- Undoing a move skips the destination if a different file or folder has since taken its place.
+
 ## [1.17.0] - 2026-10-31
 
 ### Added
@@ -332,6 +348,7 @@ the same build under a version the scanner can pick up cleanly.
 
 Accepted into the Obsidian community plugin directory.
 
+[1.18.0]: https://github.com/n23eos/column_explorer/releases/tag/1.18.0
 [1.15.0]: https://github.com/n23eos/column_explorer/releases/tag/1.15.0
 [1.14.0]: https://github.com/n23eos/column_explorer/releases/tag/1.14.0
 [1.13.0]: https://github.com/n23eos/column_explorer/releases/tag/1.13.0

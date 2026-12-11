@@ -7,7 +7,7 @@
 [![Release](https://img.shields.io/github/v/release/n23eos/column_explorer?style=flat-square&color=7c3aed)](https://github.com/n23eos/column_explorer/releases/latest)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 
-**Column Explorer replaces Obsidian's file tree with Finder-style Miller columns.** Clicking a folder opens its contents in a new column to the right, so the path you came through stays on screen instead of scrolling away inside one narrow list. It works as a full file manager: create, rename, move, delete, drag and drop, multi-select, context menus, folder colors and icons, pinned and starred folders. The first column can also carry virtual rows for recent files, core-plugin bookmarks and a month calendar with per-day counts of notes created. A sunburst chart reports vault disk usage by size, word count or file count.
+**Column Explorer replaces Obsidian's file tree with Finder-style Miller columns.** Clicking a folder opens its contents in a new column to the right, so the path you came through stays on screen instead of scrolling away inside one narrow list. It works as a full file manager: create, rename, move, delete, drag and drop, multi-select, context menus, folder colors and icons, pinned and starred folders. The first column can also carry virtual rows for recent files, core-plugin bookmarks and a month calendar with per-day counts of notes created. A sunburst chart reports vault disk usage by size, word count or file count, while a Most used heat map highlights frequently visited folders.
 
 <div align="center">
 
@@ -27,6 +27,16 @@ On top of that, Column Explorer lets you **star the folders you actually live in
 
 If your vault is flat and small, the default explorer is fine. If you keep a deep folder structure and lose files in it, this is for you.
 
+### Review changes after an AI agent edits your vault
+
+Suppose an agent creates `Projects/Launch/brief.md` and updates a checklist you opened earlier.
+The new brief gets a green dot. The checklist gets an accent-colored dot because it changed since
+you last opened it. Click the number beside `Projects` to see both notes with their full paths,
+even when they are several folders deep. Open each note to clear its dot and reduce the count.
+
+These markers also pick up edits from sync and other editors. They track each file against your
+last visit, so changes from different sources appear together.
+
 ## Installation
 
 ### Community plugins (recommended)
@@ -45,13 +55,14 @@ If your vault is flat and small, the default explorer is fine. If you keep a dee
 2. **Click a folder** — its contents appear in a new column to the right. Keep clicking to drill down; the breadcrumb bar above shows the full path and jumps back to any level.
 3. **Make it yours** - right-click a folder for colors, icons and *Pin in this folder*; click the star in the breadcrumb bar to add the current folder to Favorites; drag the right edge of a column to resize it.
 
-Worth knowing early: `Space` previews the selected file, right-clicking empty space creates a note or folder there, and **Settings → Column Explorer** has a *Special items* section that turns on the Recents, Quick access, Calendar and Disk usage rows.
+Worth knowing early: `Space` previews the selected file, right-clicking empty space creates a note or folder there, and **Settings → Column Explorer** has a *Special items* section for Recents, Quick access, Calendar, Disk usage and Most used.
 
 ## Highlights
 
 - **Miller columns** — Finder-style navigation, each folder opens a new column
 - **Recents, Quick access & Calendar** - virtual rows in the first column: recently opened files (up to 50), your core-plugin bookmarks, and a month calendar with per-day created-note badges - click a day to list the notes created then
 - **Disk usage** — a sunburst chart of the vault by size, word count or file count, with animated zoom into any folder
+- **Most used** - a folder heat map based on where you work, with older visits fading over time
 - **Import from the OS** — drop files from Finder/Explorer into any column to copy them into the vault
 - **Folder colors, icons and pins** — eight theme-aware colors, any lucide icon, pin items to the top
 - **List or icon grid per folder** — the grid shows real image thumbnails
@@ -72,13 +83,13 @@ Worth knowing early: `Space` previews the selected file, right-clicking empty sp
 - **Back & forward** — navigation history buttons in the breadcrumbs bar
 - **Desktop toolbar** - Collapse columns, Reveal active file, Create, Sort, Maximum folder columns and More keep frequent actions within reach
 - **Favorites** - star any file or folder (context menu, or the star button in the breadcrumbs bar); they sit atop the Quick access column
-- **Filter** - filters names in open columns, including Recents, Quick access and calendar-day files. It is not a vault-wide search; clear it with the cross button or Escape.
+- **Find a file** filters names in open columns as you type. If there are no matching files, choose *Search entire vault* to continue with the same query.
 - **Auto-reveal** — optionally follow the active editor tab
 - **Persistent state** — selected path survives app restarts
 
 ### Special items
 
-The first column can host four virtual rows, each toggleable and positionable in settings.
+Choose which special rows appear in the first column under *Special items* in settings.
 
 ![Column Explorer — calendar column with per-day created-note counts](docs/screenshot-2.jpg)
 
@@ -86,6 +97,7 @@ The first column can host four virtual rows, each toggleable and positionable in
 - **Quick access** - Favorites at the top and your core Bookmarks items below, with duplicates removed. It also works with the core Bookmarks plugin disabled.
 - **Calendar** — a month grid with a badge per day showing how many notes were created then; click a day to list them
 - **Disk usage** — an interactive sunburst chart of the whole vault, in the spirit of classic disk-usage analyzers. Switch between **size** (bytes on disk), **words** and **files**; click a folder to fly inside it, `Esc` or the centre circle to go back out, and click a file to open it. Sectors too thin to see merge into one muted "small items" arc, hovering highlights a folder with all of its descendants, and the chart rescans itself when the vault changes. Excluded folders and the number of visible rings are configurable.
+- **Most used** - a heat map of the folders you visit most often. Drill into a folder or reveal it in the regular columns. Older visits fade over time; the fade period and a reset action are available in settings. Use `Tab` or `Shift+Tab` to move between actions and `Enter` or `Space` to activate one. Excluded folders and their descendants do not affect the displayed totals.
 
 ### Appearance
 
@@ -96,9 +108,12 @@ The first column can host four virtual rows, each toggleable and positionable in
 - **Folder colors & icons** — right-click a folder: eight theme-aware color presets and any lucide icon
 - **Pinned items** - right-click → *Pin in this folder*; drag one pin onto another to reorder
 - **File preview column** — image, audio, video and PDF previews, note content, size, dates
-- **Unread markers** — a small *New* badge on files you have never opened, and a dot on files
-  edited since you last opened them (by an agent, a bot, sync or an external editor). Opening a
-  file clears both; the whole thing can be switched off in settings
+- **Unread markers** - new, unopened files have a green dot in the upper-left corner. Files edited
+  since you last opened them have an accent-colored dot. Each folder counts unread Markdown notes
+  in that folder and its subfolders. Opening a file clears its marker and updates the
+  count. Click the count to see the unread notes with their paths, then choose a file to open it.
+  Turn off *Show unread markers* in settings to hide the dots and counts.
+
 - **Item counts** — each column header shows how many items it lists
 - **Resizable columns:** drag the right edge of any column. Manual widths are saved; optional automatic panel sizing is available in settings and the desktop More menu
 - **Localized** — English, Chinese (Simplified), German, Japanese, Korean, Brazilian Portuguese, Spanish, French, Italian and Russian, following Obsidian's own language setting
@@ -192,7 +207,7 @@ Large folders load chunks around the selected file, including after Home or End.
 
 ### Everyday navigation
 
-The filter shows how many files match in the open columns. Folders stay visible so you can keep navigating. **Search vault** carries the current query into a separate search for file names and paths across the vault, respecting excluded paths.
+Type in **Find a file** to filter the open columns. Folders stay visible so you can keep navigating. If no files match, **Search entire vault** looks for the same query in file names and paths throughout the vault. Excluded paths stay hidden.
 
 On desktop, selecting multiple items shows a toolbar with a count, **Copy**, **Move to folder** and **Cancel selection**. **Escape** clears the selection first, then the filter. Each folder header shows its effective sort order; click it to change the order or restore the global default.
 
@@ -200,9 +215,9 @@ On desktop, selecting multiple items shows a toolbar with a count, **Copy**, **M
 
 ### Folder navigation and unread filters
 
-**Go to folder** opens a separate search for folder names and full paths. Choose a result to reveal its columns without opening another note. The same action is available in the command palette. Excluded folders stay out of the results; the existing file search is unchanged.
+Open **Search options** next to the search field and choose **Go to folder** to find a folder by name or path. Choose a result to reveal its columns. You can also open folder search from the command palette.
 
-The file-state selector offers **All files**, **New**, **Modified**, and **New or modified**. It filters the open columns together with the name filter, while folders remain available for navigation. The default is **All files**, and this temporary filter does not change saved settings. Clear or Escape resets both filters after clearing any multi-selection. Read state uses the existing unread markers and does not identify who edited a file.
+The search options menu offers **All**, **New**, **Modified**, and **New and modified**. It filters the open columns together with the name filter, while folders remain available for navigation. The default is **All**. Clear or Escape resets both filters after clearing any multi-selection. The status reflects whether you have opened the file since its last edit.
 
 Cut/Paste keeps unsuccessful items available for retry after a conflict or error. Folder copies are prepared in a temporary sibling folder and published only after all children are copied. If copying fails, the temporary folder is preserved and reported by path. No automatic deletion is attempted, so edits made during the operation are retained. Retrying can still use the intended final folder name. Copying or duplicating the vault root is not allowed.
 
