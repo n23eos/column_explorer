@@ -125,5 +125,6 @@ export const it: Locale = {
 	heatVisits_one: "{n} visita", heatVisits_few: "{n} visite", heatVisits_many: "{n} visite", heatVisits_other: "{n} visite",
 	setShowMostUsed: "Mostra più visitati", setShowMostUsedDesc: "Mostra la riga Più visitati: una mappa di calore delle cartelle che visiti più spesso.", setUsageHalfLife: "Più visitati: periodo di attenuazione, giorni", setUsageHalfLifeDesc: "Dopo questi giorni una visita vecchia conta la metà. Valori più brevi seguono meglio il lavoro recente.", resetUsage: "Azzera statistiche visite", resetUsageDesc: "Dimentica tutte le visite alle cartelle conteggiate.", usageReset: "Statistiche visite azzerate",
 	setShowUnread: "Mostra gli indicatori di non letto", setShowUnreadDesc: "Punto verde sui nuovi file, punto sui file modificati e numero di file non letti sulle cartelle.",
+	markAllAsRead: "Segna tutto come letto",
 	unreadNew: "Mai aperto", unreadModifiedTooltip: "Modificato dall’ultima volta che l’hai aperto", unreadInFolder: "Mostra le note non lette in {folder}", unreadFolderCount: "Note non lette: {count}",
 };

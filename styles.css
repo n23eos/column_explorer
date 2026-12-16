@@ -1548,3 +1548,16 @@ button.column-explorer-cal-cell {
 	text-align: center;
 	border: 1px dashed var(--background-modifier-border);
 }
+
+.column-explorer-unread-actions {
+	display: flex;
+	justify-content: flex-end;
+	padding: var(--size-4-2) var(--size-4-3);
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.column-explorer-unread-actions button {
+	white-space: normal;
+	height: auto;
+	min-height: var(--input-height);
+}

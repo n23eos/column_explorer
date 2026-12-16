@@ -748,3 +748,44 @@ test("Quick Look respects the source column when a root file is also in Recents"
 	expect(view.quickLookFiles(file, 1).map(f => f.path)).toEqual(["c.md", "a.md"]);
 	expect(view.quickLookFiles(file, 0).map(f => f.path)).toEqual(["a.md", "b.md", "c.md"]);
 });
+
+
+describe("markFolderAsRead", () => {
+	test("resets subtree badges, persists once, respects exclusions and detects later edits", async () => {
+		const { view, vault, plugin } = await mountView([
+			"notes/a.md", "notes/sub/b.md", "notes/hidden/x.md", "notes/image.png", "other/c.md",
+		], { unreadBaseline: 0.5, excludePatterns: "notes/hidden/", seenAt: {} });
+		const folder = folderOf(vault, "notes");
+		const file = vault.getAbstractFileByPath("notes/sub/b.md") as TFile;
+		file.stat.mtime = Date.now() + 60_000;
+		expect(view.unreadFolders.count(folder, plugin.settings)).toBe(2);
+		const save = vi.spyOn(plugin, "saveSettings");
+
+		await view.markFolderAsRead(folder);
+
+		expect(view.unreadFolders.count(folder, plugin.settings)).toBe(0);
+		expect(view.unreadFolders.count(vault.getRoot(), plugin.settings)).toBe(1);
+		expect(Object.keys(plugin.settings.seenAt).sort()).toEqual(["notes/a.md", "notes/sub/b.md"]);
+		expect(plugin.settings.seenAt[file.path]).toBe(file.stat.mtime);
+		expect(save).toHaveBeenCalledOnce();
+		expect(view.contentEl.querySelector('[data-path="notes"] .column-explorer-unread-count')).toBeNull();
+		file.stat.mtime += 60_000;
+		view.updateUnreadMarker(file.path);
+		expect(view.unreadFolders.count(folder, plugin.settings)).toBe(1);
+		await view.onClose();
+	});
+
+	test("ignores removed folders; root clears every visible unread note; repeated reset is a no-op", async () => {
+		const { view, vault, plugin } = await mountView(["notes/a.md", "b.md"], { unreadBaseline: 0.5, seenAt: {} });
+		const folder = folderOf(vault, "notes");
+		vault.index.delete("notes");
+		const save = vi.spyOn(plugin, "saveSettings");
+		await view.markFolderAsRead(folder);
+		expect(save).not.toHaveBeenCalled();
+		await view.markFolderAsRead(vault.getRoot());
+		expect(view.unreadFolders.count(vault.getRoot(), plugin.settings)).toBe(0);
+		await view.markFolderAsRead(vault.getRoot());
+		expect(save).toHaveBeenCalledOnce();
+		await view.onClose();
+	});
+});

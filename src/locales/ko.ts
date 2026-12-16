@@ -125,5 +125,6 @@ export const ko: Locale = {
 	heatVisits_one: "{n}회 방문", heatVisits_few: "{n}회 방문", heatVisits_many: "{n}회 방문", heatVisits_other: "{n}회 방문",
 	setShowMostUsed: "자주 방문한 폴더 표시", setShowMostUsedDesc: "'자주 방문한 폴더' 행을 표시합니다: 가장 자주 방문하는 폴더의 히트맵입니다.", setUsageHalfLife: "자주 방문한 폴더: 감쇠 기간(일)", setUsageHalfLifeDesc: "이 일수가 지나면 오래된 방문의 가중치가 절반이 됩니다. 값이 작을수록 최근 작업을 더 잘 반영합니다.", resetUsage: "방문 통계 초기화", resetUsageDesc: "기록된 모든 폴더 방문을 지웁니다.", usageReset: "방문 통계를 초기화했습니다",
 	setShowUnread: "읽지 않음 표시 보기", setShowUnreadDesc: "새 파일에는 초록색 점, 수정된 파일에는 점, 폴더에는 읽지 않은 파일 수를 표시합니다.",
+	markAllAsRead: "모두 읽음으로 표시",
 	unreadNew: "열지 않음", unreadModifiedTooltip: "마지막으로 연 이후 변경됨", unreadInFolder: "{folder}의 읽지 않은 노트 보기", unreadFolderCount: "읽지 않은 노트: {count}",
 };

@@ -127,6 +127,7 @@ export const en = {
 	heatVisits_one: "{n} visit", heatVisits_few: "{n} visits", heatVisits_many: "{n} visits", heatVisits_other: "{n} visits",
 	setShowMostUsed: "Show most used", setShowMostUsedDesc: "Show the Most used row: a heat map of the folders you visit most often.", setUsageHalfLife: "Most used: fade period, days", setUsageHalfLifeDesc: "After this many days an old visit counts half as much. Shorter values follow your recent work more closely.", resetUsage: "Reset visit statistics", resetUsageDesc: "Forget all counted folder visits.", usageReset: "Visit statistics reset",
 	setShowUnread: "Show unread markers", setShowUnreadDesc: "Mark new files with a green dot, edited files with a dot, and folders with an unread count.",
+	markAllAsRead: "Mark all as read",
 	unreadNew: "Never opened", unreadModifiedTooltip: "Edited since you last opened it", unreadInFolder: "Show unread notes in {folder}", unreadFolderCount: "Unread notes: {count}",
 };
 

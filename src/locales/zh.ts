@@ -125,5 +125,6 @@ export const zh: Locale = {
 	heatVisits_one: "{n} 次访问", heatVisits_few: "{n} 次访问", heatVisits_many: "{n} 次访问", heatVisits_other: "{n} 次访问",
 	setShowMostUsed: "显示常用文件夹", setShowMostUsedDesc: "显示“常用文件夹”行：你最常访问的文件夹热力图。", setUsageHalfLife: "常用文件夹：衰减周期（天）", setUsageHalfLifeDesc: "经过这么多天后，旧的访问权重减半。数值越小，越贴近最近的工作。", resetUsage: "重置访问统计", resetUsageDesc: "清除所有已记录的文件夹访问。", usageReset: "访问统计已重置",
 	setShowUnread: "显示未读标记", setShowUnreadDesc: "新文件显示绿点，修改过的文件显示圆点，文件夹显示未读文件数。",
+	markAllAsRead: "全部标为已读",
 	unreadNew: "从未打开", unreadModifiedTooltip: "自上次打开后已修改", unreadInFolder: "查看 {folder} 中的未读笔记", unreadFolderCount: "未读笔记：{count}",
 };

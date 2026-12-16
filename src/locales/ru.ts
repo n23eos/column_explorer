@@ -125,5 +125,6 @@ export const ru: Locale = {
 	heatVisits_one: "{n} визит", heatVisits_few: "{n} визита", heatVisits_many: "{n} визитов", heatVisits_other: "{n} визита",
 	setShowMostUsed: "Показывать часто посещаемые", setShowMostUsedDesc: "Показывать строку «Часто посещаемые»: тепловая карта папок, в которые вы заходите чаще всего.", setUsageHalfLife: "Часто посещаемые: период затухания, дни", setUsageHalfLifeDesc: "Через столько дней старый визит весит вдвое меньше. Чем меньше значение, тем точнее карта следует за текущей работой.", resetUsage: "Сбросить статистику визитов", resetUsageDesc: "Забыть все засчитанные визиты в папки.", usageReset: "Статистика визитов сброшена",
 	setShowUnread: "Показывать маркеры непрочитанного", setShowUnreadDesc: "Зелёная точка у новых файлов, точка у изменённых и число непрочитанных у папок.",
+	markAllAsRead: "Отметить всё прочитанным",
 	unreadNew: "Не открывался", unreadModifiedTooltip: "Изменён после того, как вы его открывали", unreadInFolder: "Показать непрочитанные заметки в папке «{folder}»", unreadFolderCount: "Непрочитанных заметок: {count}",
 };

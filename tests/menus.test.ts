@@ -344,12 +344,12 @@ describe("column header menu", () => {
 });
 
 describe("other menus", () => {
-	test("background menu offers only creation items", () => {
+	test("background menu offers read reset and creation items", () => {
 		const { view, vault } = setup(["sub/a.md"]);
 
 		showFolderBackgroundMenu(view, mouse(), vault.getAbstractFileByPath("sub") as TFolder);
 
-		expect(menuTitles()).toEqual([t("newNote"), t("newFolder"), t("newCanvas")]);
+		expect(menuTitles()).toEqual([t("markAllAsRead"), t("newNote"), t("newFolder"), t("newCanvas")]);
 	});
 
 	test("sort menu changes the global sort mode", () => {
@@ -607,5 +607,20 @@ describe("copy items", () => {
 		showFileMenu(view, mouse(), vault.getAbstractFileByPath("a.md") as TAbstractFile, 0);
 
 		expect(menuTitles()).not.toContain(t("copyFullPath"));
+	});
+});
+
+
+describe("mark all folder notes as read", () => {
+	test.each(["folder", "header", "background"])("%s menu targets the selected folder", (surface) => {
+		const { view, vault } = setup(["notes/a.md"]);
+		const folder = vault.getAbstractFileByPath("notes") as TFolder;
+		view.markFolderAsRead = vi.fn().mockResolvedValue(undefined);
+		if (surface === "folder") showFileMenu(view, mouse(), folder, 0);
+		else if (surface === "header") showColumnHeaderMenu(view, mouse(), folder);
+		else showFolderBackgroundMenu(view, mouse(), folder);
+		expect(menuTitles()).toContain(t("markAllAsRead"));
+		clickItem(t("markAllAsRead"));
+		expect(view.markFolderAsRead).toHaveBeenCalledWith(folder);
 	});
 });

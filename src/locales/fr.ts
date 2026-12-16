@@ -125,5 +125,6 @@ export const fr: Locale = {
 	heatVisits_one: "{n} visite", heatVisits_few: "{n} visites", heatVisits_many: "{n} visites", heatVisits_other: "{n} visites",
 	setShowMostUsed: "Afficher les plus visités", setShowMostUsedDesc: "Affiche la ligne Les plus visités : une carte de chaleur des dossiers que vous visitez le plus.", setUsageHalfLife: "Les plus visités : période d'atténuation, jours", setUsageHalfLifeDesc: "Après ce nombre de jours, une ancienne visite compte moitié moins. Des valeurs plus courtes suivent mieux votre travail récent.", resetUsage: "Réinitialiser les statistiques de visites", resetUsageDesc: "Oublier toutes les visites de dossiers comptées.", usageReset: "Statistiques de visites réinitialisées",
 	setShowUnread: "Afficher les marqueurs de non-lu", setShowUnreadDesc: "Point vert sur les nouveaux fichiers, point sur les fichiers modifiés et nombre de fichiers non lus sur les dossiers.",
+	markAllAsRead: "Tout marquer comme lu",
 	unreadNew: "Jamais ouvert", unreadModifiedTooltip: "Modifié depuis votre dernière ouverture", unreadInFolder: "Afficher les notes non lues dans {folder}", unreadFolderCount: "Notes non lues : {count}",
 };

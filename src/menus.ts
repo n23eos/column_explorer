@@ -6,6 +6,11 @@ import { FolderSuggestModal, IconSuggestModal, QuickLookModal } from "./modals";
 import { FOLDER_COLOR_KEYS, FolderColorKey, SortMode } from "./settings";
 import type { ColumnExplorerView } from "./view";
 
+function addMarkFolderReadItem(view: ColumnExplorerView, menu: Menu, folder: TFolder) {
+	menu.addItem(i => i.setTitle(t("markAllAsRead")).setIcon("check-check")
+		.onClick(() => view.markFolderAsRead(folder)));
+}
+
 export function sortLabel(mode: SortMode): string {
 	const keys: Record<SortMode, string> = {
 		"name-asc": "sortNameAsc", "name-desc": "sortNameDesc",
@@ -157,6 +162,7 @@ export function showFileMenu(view: ColumnExplorerView, e: MouseEvent, f: TAbstra
 	}
 
 	if (f instanceof TFolder) {
+		addMarkFolderReadItem(view, menu, f);
 		menu.addItem(i => i.setTitle(t("newNote")).setIcon("file-plus")
 			.onClick(() => view.createNote(f)));
 		menu.addItem(i => i.setTitle(t("newFolder")).setIcon("folder-plus")
@@ -283,6 +289,7 @@ export function showRecentsMenu(view: ColumnExplorerView, e: MouseEvent) {
 /** Right-click on a column header: create items + per-folder sort override. */
 export function showColumnHeaderMenu(view: ColumnExplorerView, e: MouseEvent, folder: TFolder) {
 	const menu = new Menu();
+	addMarkFolderReadItem(view, menu, folder);
 	menu.addItem(i => i.setTitle(t("newNote")).setIcon("file-plus")
 		.onClick(() => void view.createNote(folder)));
 	menu.addItem(i => i.setTitle(t("newFolder")).setIcon("folder-plus")
@@ -297,6 +304,7 @@ export function showColumnHeaderMenu(view: ColumnExplorerView, e: MouseEvent, fo
 
 export function showFolderBackgroundMenu(view: ColumnExplorerView, e: MouseEvent, folder: TFolder) {
 	const menu = new Menu();
+	addMarkFolderReadItem(view, menu, folder);
 	menu.addItem(i => i.setTitle(t("newNote")).setIcon("file-plus")
 		.onClick(() => void view.createNote(folder)));
 	menu.addItem(i => i.setTitle(t("newFolder")).setIcon("folder-plus")

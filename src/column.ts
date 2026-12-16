@@ -309,7 +309,7 @@ function addUnreadMarker(view: ColumnExplorerView, item: HTMLElement, f: TAbstra
 			button.addEventListener("click", (event) => {
 				event.preventDefault();
 				event.stopPropagation();
-				new VaultFileSearchModal(view, "", view.unreadFolders.files(f, s), label).open();
+				new VaultFileSearchModal(view, "", view.unreadFolders.files(f, s), label, f).open();
 			});
 		}
 	} else if (f instanceof TFile) {

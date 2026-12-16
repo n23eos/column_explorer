@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { TFile, TFolder } from "obsidian";
+import { Platform, TFile, TFolder } from "obsidian";
 import { FolderNavigationModal, VaultFileSearchModal } from "../src/search";
 import { makeVault } from "./setup/vault";
 import { makeApp, makePlugin } from "./setup/app";
@@ -131,5 +131,30 @@ describe("folder navigation search", () => {
 
 		expect(revealFile).not.toHaveBeenCalled();
 		expect(focusColumns).not.toHaveBeenCalled();
+	});
+});
+
+
+describe("unread folder reset button", () => {
+	test.each([false, true])("resets the folder regardless of query and closes, mobile=%s", async (mobile) => {
+		const previous = Platform.isMobile;
+		Platform.isMobile = mobile;
+		try {
+			const { vault, app } = setup();
+			const folder = vault.getAbstractFileByPath("notes") as TFolder;
+			const markFolderAsRead = vi.fn().mockResolvedValue(undefined);
+			const view = { app, plugin: makePlugin(app), markFolderAsRead } as unknown as ColumnExplorerView;
+			const modal = new VaultFileSearchModal(view, "no matching result", [], "Unread", folder);
+			const close = vi.spyOn(modal, "close");
+			await modal.onOpen();
+			modal.modalEl.querySelector<HTMLButtonElement>(".column-explorer-unread-actions button")?.click();
+			expect(markFolderAsRead).toHaveBeenCalledWith(folder);
+			expect(close).toHaveBeenCalledOnce();
+		} finally { Platform.isMobile = previous; }
+	});
+	test("ordinary vault search has no reset action", async () => {
+		const { modal } = setup();
+		await modal.onOpen();
+		expect(modal.modalEl.querySelector(".column-explorer-unread-actions")).toBeNull();
 	});
 });

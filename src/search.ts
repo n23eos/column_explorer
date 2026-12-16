@@ -10,6 +10,7 @@ export class VaultFileSearchModal extends FuzzySuggestModal<TFile> {
 		private query: string,
 		private files?: readonly TFile[],
 		placeholder = t("searchVaultPlaceholder"),
+		private unreadFolder?: TFolder,
 	) {
 		super(view.app);
 		this.setPlaceholder(placeholder);
@@ -18,6 +19,17 @@ export class VaultFileSearchModal extends FuzzySuggestModal<TFile> {
 
 	async onOpen() {
 		await super.onOpen();
+		if (this.unreadFolder) {
+			const actions = this.modalEl.createDiv({ cls: "column-explorer-unread-actions" });
+			this.inputEl.parentElement?.after(actions);
+			const button = actions.createEl("button", { text: t("markAllAsRead"), attr: { type: "button" } });
+			button.addEventListener("click", () => {
+				if (!this.unreadFolder) return;
+				void this.view.markFolderAsRead(this.unreadFolder);
+				this.close();
+			});
+		}
+
 		this.inputEl.value = this.query;
 		this.inputEl.dispatchEvent(new Event("input", { bubbles: true }));
 	}

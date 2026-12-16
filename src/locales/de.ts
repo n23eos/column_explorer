@@ -125,5 +125,6 @@ export const de: Locale = {
 	heatVisits_one: "{n} Besuch", heatVisits_few: "{n} Besuche", heatVisits_many: "{n} Besuche", heatVisits_other: "{n} Besuche",
 	setShowMostUsed: "Häufig besucht anzeigen", setShowMostUsedDesc: "Zeigt die Zeile „Häufig besucht“: eine Heatmap der Ordner, die du am häufigsten besuchst.", setUsageHalfLife: "Häufig besucht: Abklingzeit in Tagen", setUsageHalfLifeDesc: "Nach so vielen Tagen zählt ein alter Besuch nur noch halb. Kürzere Werte folgen deiner aktuellen Arbeit genauer.", resetUsage: "Besuchsstatistik zurücksetzen", resetUsageDesc: "Alle gezählten Ordnerbesuche vergessen.", usageReset: "Besuchsstatistik zurückgesetzt",
 	setShowUnread: "Ungelesen-Markierungen anzeigen", setShowUnreadDesc: "Grüner Punkt für neue Dateien, Punkt für geänderte und Anzahl ungelesener Dateien an Ordnern.",
+	markAllAsRead: "Alle als gelesen markieren",
 	unreadNew: "Nie geöffnet", unreadModifiedTooltip: "Seit dem letzten Öffnen geändert", unreadInFolder: "Ungelesene Notizen in {folder} anzeigen", unreadFolderCount: "Ungelesene Notizen: {count}",
 };

@@ -125,5 +125,6 @@ export const ja: Locale = {
 	heatVisits_one: "{n} 回の訪問", heatVisits_few: "{n} 回の訪問", heatVisits_many: "{n} 回の訪問", heatVisits_other: "{n} 回の訪問",
 	setShowMostUsed: "よく使うフォルダを表示", setShowMostUsedDesc: "「よく使うフォルダ」行を表示します：よく訪れるフォルダのヒートマップです。", setUsageHalfLife: "よく使うフォルダ：減衰期間（日）", setUsageHalfLifeDesc: "この日数が経つと、古い訪問の重みが半分になります。短いほど最近の作業に追従します。", resetUsage: "訪問統計をリセット", resetUsageDesc: "記録されたフォルダ訪問をすべて消去します。", usageReset: "訪問統計をリセットしました",
 	setShowUnread: "未読マーカーを表示", setShowUnreadDesc: "新規ファイルには緑の点、変更済みファイルには点、フォルダには未読件数を表示します。",
+	markAllAsRead: "すべて既読にする",
 	unreadNew: "未開封", unreadModifiedTooltip: "前回開いてから変更されました", unreadInFolder: "{folder} の未読ノートを表示", unreadFolderCount: "未読ノート：{count}",
 };

@@ -125,5 +125,6 @@ export const es: Locale = {
 	heatVisits_one: "{n} visita", heatVisits_few: "{n} visitas", heatVisits_many: "{n} visitas", heatVisits_other: "{n} visitas",
 	setShowMostUsed: "Mostrar más visitadas", setShowMostUsedDesc: "Muestra la fila Más visitadas: un mapa de calor de las carpetas que más visitas.", setUsageHalfLife: "Más visitadas: periodo de desvanecimiento, días", setUsageHalfLifeDesc: "Tras este número de días una visita antigua cuenta la mitad. Valores más cortos siguen mejor tu trabajo reciente.", resetUsage: "Restablecer estadísticas de visitas", resetUsageDesc: "Olvida todas las visitas a carpetas contadas.", usageReset: "Estadísticas de visitas restablecidas",
 	setShowUnread: "Mostrar marcadores de no leído", setShowUnreadDesc: "Punto verde en archivos nuevos, punto en los modificados y número de archivos sin leer en las carpetas.",
+	markAllAsRead: "Marcar todo como leído",
 	unreadNew: "Nunca abierto", unreadModifiedTooltip: "Editado desde la última vez que lo abriste", unreadInFolder: "Mostrar notas sin leer en {folder}", unreadFolderCount: "Notas sin leer: {count}",
 };

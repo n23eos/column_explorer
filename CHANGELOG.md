@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.18.1] - 2026-12-16
+
+- Mark all unread notes in a folder and its subfolders as read from the folder context menu, column menu, or unread list. The unread list button also works on mobile.
+
 ## [1.18.0] - 2026-12-11
 
 ### Review changes in your vault

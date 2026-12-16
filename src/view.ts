@@ -1157,6 +1157,20 @@ export class ColumnExplorerView extends ItemView {
 		if (this.dirtyUnreadFolders.size) this.flushRefresh();
 	}
 
+	/** Acknowledge exactly the notes included in the recursive folder counter. */
+	async markFolderAsRead(folder: TFolder): Promise<void> {
+		const current = folder.isRoot() ? this.app.vault.getRoot() : this.app.vault.getAbstractFileByPath(folder.path);
+		if (current !== folder) return;
+		const settings = this.plugin.settings;
+		const files = this.unreadFolders.files(folder, settings);
+		if (!files.length) return;
+		const now = Date.now();
+		for (const file of files) settings.seenAt[file.path] = Math.max(now, file.stat.mtime);
+		this.unreadFolders.totals.clear();
+		this.render();
+		await this.plugin.saveSettings();
+	}
+
 	/* ----------------------------- actions --------------------------- */
 
 	/** Паттерны исключений — виртуальные колонки фильтруются как обычные. */

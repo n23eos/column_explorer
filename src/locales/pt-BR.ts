@@ -125,5 +125,6 @@ export const ptBR: Locale = {
 	heatVisits_one: "{n} visita", heatVisits_few: "{n} visitas", heatVisits_many: "{n} visitas", heatVisits_other: "{n} visitas",
 	setShowMostUsed: "Mostrar mais visitadas", setShowMostUsedDesc: "Mostra a linha Mais visitadas: um mapa de calor das pastas que você mais visita.", setUsageHalfLife: "Mais visitadas: período de esmaecimento, dias", setUsageHalfLifeDesc: "Após esse número de dias uma visita antiga vale metade. Valores menores acompanham melhor o trabalho recente.", resetUsage: "Redefinir estatísticas de visitas", resetUsageDesc: "Esquecer todas as visitas a pastas contadas.", usageReset: "Estatísticas de visitas redefinidas",
 	setShowUnread: "Mostrar marcadores de não lido", setShowUnreadDesc: "Ponto verde em arquivos novos, ponto nos modificados e número de arquivos não lidos nas pastas.",
+	markAllAsRead: "Marcar tudo como lido",
 	unreadNew: "Nunca aberto", unreadModifiedTooltip: "Editado desde a última vez que você abriu", unreadInFolder: "Mostrar notas não lidas em {folder}", unreadFolderCount: "Notas não lidas: {count}",
 };
